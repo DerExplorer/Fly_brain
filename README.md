@@ -9,6 +9,8 @@ on real electron-microscopy connectomes.
 | **Live Male Fly CNS** — brain + ventral nerve cord, ~165,000 neurons, 6.2 M connections | [MaleCNS v1.0](https://male-cns.janelia.org/) (Janelia / Cambridge / Google) | `malecns/live/` |
 | **Live Fly Brain** — female brain, ~139,000 neurons | [FlyWire v783](https://flywire.ai/) | `live/` |
 
+**Online:** https://derexplorer.github.io/Fly_brain/ (GitHub Pages, once enabled)
+
 ## What the male page does
 
 - **Senses**: sugar, bitter, food odor (vinegar), CO₂, looming shadow, head touch, sound, heat, courtship drive (P1),

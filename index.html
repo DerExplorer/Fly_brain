@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fly Brain</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&display=swap">
+<style>
+  :root { color-scheme: dark; --bg: #070a10; --panel: #0f1520; --line: rgba(160,185,230,.14); --fg: #e6ebf4; --muted: #8b97ab; --accent: #7fd4ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font: 15px/1.55 "Onest", system-ui, sans-serif;
+    display: grid; place-items: center; padding: 40px 16px; }
+  main { width: min(720px, 100%); display: grid; gap: 22px; }
+  h1 { font: 500 28px/1.2 "Unbounded", "Onest", sans-serif; margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 62ch; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  a.card { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+    color: var(--fg); text-decoration: none; transition: border-color .15s; }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); outline: none; }
+  a.card b { font-weight: 600; font-size: 17px; }
+  a.card span { color: var(--muted); font-size: 13.5px; }
+  footer { color: var(--muted); font-size: 12.5px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fly Brain</h1>
+  <p>Live simulations of a whole fruit-fly nervous system, neuron by neuron, in your browser. Built on real electron-microscopy connectomes and the model of Shiu et al. 2024 (Nature). Loading takes 10–20 seconds (~50 MB of data).</p>
+  <div class="cards">
+    <a class="card" href="malecns/live/index.html"><b>Live Male Fly CNS</b><span>Brain + nerve cord, ~165,000 neurons (MaleCNS v1.0). Brain-state slider from sleep to flight, 12 senses, escape, swallowing and courtship song.</span></a>
+    <a class="card" href="live/index.html"><b>Live Fly Brain</b><span>Female brain, ~139,000 neurons (FlyWire v783). The first version: 8 senses and the signal travelling through the brain.</span></a>
+  </div>
+  <footer>Data: MaleCNS v1.0 and FlyWire v783 (CC-BY). Code: <a href="https://github.com/DerExplorer/Fly_brain">github.com/DerExplorer/Fly_brain</a></footer>
+</main>
+</body>
+</html>
