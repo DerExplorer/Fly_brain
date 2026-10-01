@@ -9,7 +9,7 @@ on real electron-microscopy connectomes.
 | **Live Male Fly CNS** — brain + ventral nerve cord, ~165,000 neurons, 6.2 M connections | [MaleCNS v1.0](https://male-cns.janelia.org/) (Janelia / Cambridge / Google) | `malecns/live/` |
 | **Live Fly Brain** — female brain, ~139,000 neurons | [FlyWire v783](https://flywire.ai/) | `live/` |
 
-**Online:** https://derexplorer.github.io/Fly_brain/ (GitHub Pages, once enabled)
+**Online:** https://derexplorer.github.io/Fly_brain/
 
 ## What the male page does
 
@@ -38,12 +38,11 @@ On Windows, `Open Live Male Fly CNS.bat` / `Open Live Fly Brain.bat` do this in 
 Requires [uv](https://docs.astral.sh/uv/) and a sibling clone of [flypoke](https://github.com/vshapenko/flypoke)
 (`../flypoke`, used for the network loader and the reference simulator).
 
-- Male: `malecns/build_male.py` downloads the MaleCNS tables (~1.1 GB), skeletons and neuron meshes, calibrates the model
-  and writes `malecns/live/*.b64.txt` + `meta.json`; `malecns/make_page.py` builds the page from `live/page.html`.
+- Male: `malecns/synapse_cloud.py` (tissue shape) and `malecns/build_male.py` download the MaleCNS tables (~1.1 GB),
+  skeletons and neuron meshes and write `malecns/live/*.b64.txt` + `meta.json`.
 - Female: `build_live.py` (FlyWire data via flypoke).
-
-Calibration notes live next to the code (`calibrate.py`, `realistic.py`, `stability.py`, `states5.py`, `state_react.py`,
-`fix3.py`, `gap_test.py`).
+- `malecns/calibrate.py` compares synapse counts between the two datasets; `malecns/validate.py` runs every brain state
+  and prints the background activity and the main responses.
 
 ## Model notes and limits
 
