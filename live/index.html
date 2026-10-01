@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Fly Brain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: full-bleed 3D scene; instrument panels float over it — senses left, brain regions right, transport bottom.
+   Deliberately single dark look: a microscope / electrophysiology console. */
+:root {
+  color-scheme: dark;
+  --bg: #070a10;
+  --panel: rgba(13, 18, 28, 0.84);
+  --panel-solid: #0d121c;
+  --line: rgba(160, 185, 230, 0.12);
+  --fg: #e6ebf4;
+  --muted: #8b97ab;
+  --accent: #7fd4ff;
+  --danger: #ff7a6b;
+  --ok: #7ee0a1;
+  --font-display: "Unbounded", "Onest", system-ui, sans-serif;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-data: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* brain region colours (also used in the 3D scene) */
+  --g-sensory: #7ee0a1; --g-al: #f2c94c; --g-mb: #ff8fb1; --g-lh: #ffab6e; --g-cx: #a597ff;
+  --g-visual: #5cc8ff; --g-descending: #45e0cf; --g-motor: #ff5e57; --g-central: #c3cde0;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font-body); overflow: hidden; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.eyebrow { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+/* left: senses */
+#left { left: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 318px; max-height: calc(100% - 120px);
+  overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
+.senses { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sense { text-align: left; background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: background .15s, border-color .15s; }
+.sense:hover { background: rgba(127,212,255,.07); }
+.sense b { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.sense small { color: var(--muted); font-size: 11px; line-height: 1.3; }
+.sense .tag { font: 600 9.5px/1 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 4px; padding: 2px 4px; }
+.sense[aria-pressed="true"] { background: rgba(127,212,255,.14); border-color: var(--accent); }
+.sense.pulse { animation: pulse .5s ease-out; }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgba(127,212,255,.55); } to { box-shadow: 0 0 0 10px rgba(127,212,255,0); } }
+.row { display: flex; align-items: center; gap: 10px; }
+.row label { color: var(--muted); font-size: 12.5px; min-width: 88px; }
+.row input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.seg { display: flex; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 9px; padding: 2px; gap: 2px; }
+.seg button { flex: 1; background: none; border: 0; border-radius: 7px; padding: 6px 8px; font-size: 12.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: rgba(127,212,255,.16); color: var(--fg); }
+.check { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.check input { accent-color: var(--accent); margin-top: 2px; }
+.hint { color: var(--muted); font-size: 12px; margin: 0; }
+
+/* right: regions */
+#right { right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 300px; max-height: calc(100% - 120px);
+  overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.clock { display: flex; justify-content: space-between; align-items: baseline; }
+.clock .num { font-size: 22px; font-weight: 600; }
+.readouts { display: grid; gap: 8px; }
+.readout { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.readout .t { font-size: 12.5px; }
+.readout .v { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 13px; text-align: right; }
+.readout .s { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+.readout.on { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.readout.on.eat { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.readout.on .s { color: var(--fg); }
+.groups { display: grid; gap: 7px; }
+.grp { display: grid; grid-template-columns: 10px 1fr auto; gap: 3px 8px; align-items: center; font-size: 12.5px; }
+.grp i { width: 9px; height: 9px; border-radius: 50%; }
+.grp .n { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.grp .bar { grid-column: 2 / -1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.06); overflow: hidden; }
+.grp .bar span { display: block; height: 100%; width: 0; transition: width .15s linear; }
+.hops { display: grid; gap: 5px; font-size: 12.5px; }
+.hops div { display: flex; gap: 8px; align-items: center; }
+.hops i { width: 9px; height: 9px; border-radius: 50%; }
+
+/* bottom: transport */
+#transport { left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 10px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
+#transport .btn { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; font-size: 13px; }
+#play { min-width: 40px; }
+.slow { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+#lag { color: var(--danger); font-size: 12px; }
+
+/* selected neuron card */
+#card { left: 50%; transform: translateX(-50%); top: calc(16px + env(safe-area-inset-top, 0px)); width: 340px; max-width: calc(100% - 32px); padding: 14px; display: grid; gap: 8px; }
+#card h2 { margin: 0; font: 600 15px/1.3 var(--font-body); }
+#card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12.5px; }
+#card dt { color: var(--muted); }
+#card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+#card .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+#card .acts button { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
+#card .acts button[aria-pressed="true"] { border-color: var(--accent); background: rgba(127,212,255,.14); }
+#card a { color: var(--accent); font-size: 12.5px; }
+#card .x { position: absolute; right: 8px; top: 6px; background: none; border: 0; color: var(--muted); font-size: 18px; }
+
+#tip { position: fixed; pointer-events: none; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; font-size: 12.5px; max-width: 260px; z-index: 5; }
+#tip .m { color: var(--muted); }
+#loader { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 10; }
+#loader .box { width: min(360px, calc(100% - 32px)); display: grid; gap: 10px; }
+#loader .track { height: 4px; background: rgba(255,255,255,.08); border-radius: 2px; overflow: hidden; }
+#loader .track span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#loader p { margin: 0; color: var(--muted); font-size: 12.5px; }
+#mobileToggle { display: none; }
+
+@media (max-width: 860px) {
+  #right { display: none; }
+  #right.open { display: flex; left: 16px; right: 16px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: 50%; }
+  #left { width: auto; right: 16px; max-height: 44%; }
+  #left .lede, #left .hint { display: none; }
+  .senses { grid-template-columns: 1fr 1fr; }
+  .sense small { display: none; }
+  #mobileToggle { display: inline-block; }
+  #card { top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .sense.pulse { animation: none; } .grp .bar span { transition: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="scene" aria-label="3D model of the Drosophila brain"></canvas>
+
+<div id="loader"><div class="box">
+  <div class="eyebrow">Live Fly Brain</div>
+  <div class="track"><span id="loadbar"></span></div>
+  <p id="loadtxt">Loading the connectome: 139,000 neurons and 2.7 million connections…</p>
+</div></div>
+
+<section class="panel" id="left" aria-label="Senses">
+  <div>
+    <h1>Live Fly Brain</h1>
+    <p class="lede">All 139,000 neurons of the fruit fly brain (FlyWire connectome) are simulated right in your browser. Pick a sense and watch the signal travel through the brain.</p>
+  </div>
+  <div class="senses" id="senses"></div>
+  <div class="seg" id="stimMode" role="group" aria-label="Stimulus mode">
+    <button type="button" id="mode-pulse" aria-pressed="true">100 ms pulse</button>
+    <button type="button" id="mode-hold" aria-pressed="false">Hold</button>
+  </div>
+  <div class="row"><label for="gain">Stimulus strength</label><input type="range" id="gain" min="0.25" max="2" step="0.25" value="1"><span class="num" id="gainv">×1</span></div>
+  <div class="seg" id="viewMode" role="group" aria-label="View">
+    <button type="button" id="view-act" aria-pressed="true">Activity</button>
+    <button type="button" id="view-hops" aria-pressed="false">Where wiring leads</button>
+  </div>
+  <label class="check"><input type="checkbox" id="adapt" checked> Olfactory neuron fatigue (without it the antennal lobe gets stuck in a loop)</label>
+  <label class="check"><input type="checkbox" id="shapes" checked> 3D shapes of key neurons</label>
+  <p class="hint">Mouse: left button rotates, right button pans, wheel zooms. Hover over a flash to identify the neuron; click it to open its card.</p>
+</section>
+
+<aside class="panel" id="right" aria-label="Brain regions">
+  <div class="clock"><span class="eyebrow">Brain time</span><span class="num" id="clock">0.0 ms</span></div>
+  <div class="readouts">
+    <div class="readout" id="ro-gf"><span class="t">Escape neuron DNp01</span><span class="v" id="gfv">0 / 0 Hz</span><span class="s" id="gfs">Resting</span></div>
+    <div class="readout eat" id="ro-mn"><span class="t">Swallowing neurons MN9</span><span class="v" id="mnv">0 / 0 Hz</span><span class="s" id="mns">Resting</span></div>
+  </div>
+  <div class="eyebrow" id="groupsTitle">Active in the last 20 ms</div>
+  <div class="groups" id="groups"></div>
+  <div class="hops" id="hopsLegend" hidden>
+    <div class="eyebrow">Steps along excitatory connections from selected senses</div>
+  </div>
+</aside>
+
+<div class="panel" id="transport" role="toolbar" aria-label="Time controls">
+  <button type="button" class="btn" id="play" aria-label="Pause">❚❚</button>
+  <div class="slow"><span>Slow motion</span>
+    <div class="seg" id="speeds" role="group" aria-label="Slow motion"></div>
+  </div>
+  <button type="button" class="btn" id="reset">Reset</button>
+  <button type="button" class="btn" id="mobileToggle" aria-expanded="false">Brain regions</button>
+  <span id="lag" hidden></span>
+</div>
+
+<div class="panel" id="card" hidden>
+  <button type="button" class="x" id="cardClose" aria-label="Close">×</button>
+  <h2 id="cardTitle"></h2>
+  <dl id="cardDl"></dl>
+  <div class="acts">
+    <button type="button" id="cardStim" aria-pressed="false"></button>
+    <button type="button" id="cardSilence" aria-pressed="false"></button>
+  </div>
+  <a id="cardLink" href="#" target="_blank" rel="noopener">Open neuron in FlyWire Codex ↗</a>
+</div>
+<div id="tip" hidden></div>
+
+<script type="text/js-worker" id="worker-src">
+// LIF network of Shiu et al. 2024 (Nature), same constants and integration as flypoke,
+// plus optional spike-frequency adaptation in antennal-lobe neurons.
+const dt = 0.1, vRest = -52, vTh = -45, dm = Math.exp(-dt / 20), ds = Math.exp(-dt / 5), gain = 1 - dm;
+const refrSteps = 22, delaySteps = 18, wSyn = 0.275, dA = 8, da = Math.exp(-dt / 300);
+let N, indptr, indices, W, v, g, a, refr, inAct, act, nxt, nAct, ring, step, inAL, silenced, isStim;
+let adapt = true, running = true, speed = 20, owed = 0, last = performance.now();
+const stims = new Map(); // key -> {idx, p, until}
+let stimIdx = new Int32Array(0), stimP = new Float32Array(0);
+let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+function resetState() {
+  v = new Float32Array(N).fill(vRest); g = new Float32Array(N); a = new Float32Array(N); refr = new Int32Array(N);
+  inAct = new Uint8Array(N); act = new Int32Array(N); nxt = new Int32Array(N); nAct = 0; step = 0;
+  ring = Array.from({ length: delaySteps }, () => new Int32Array(0));
+}
+function rebuildStims() {
+  isStim.fill(0); const ids = [], ps = [];
+  for (const s of stims.values()) for (const i of s.idx) { if (!isStim[i]) { ids.push(i); ps.push(s.p); } isStim[i] = 1; }
+  stimIdx = Int32Array.from(ids); stimP = Float32Array.from(ps);
+}
+function stepOnce(out) {
+  const arr = ring[step % delaySteps];
+  for (let q = 0; q < arr.length; q++) {
+    const i = arr[q]; if (silenced[i]) continue;
+    for (let k = indptr[i], e = indptr[i + 1]; k < e; k++) { const j = indices[k]; g[j] += W[k]; if (!inAct[j]) { inAct[j] = 1; act[nAct++] = j; } }
+  }
+  const spk = []; let m = 0;
+  for (let q = 0; q < nAct; q++) {
+    const i = act[q];
+    if (refr[i] <= step) v[i] = vRest + (v[i] - vRest) * dm + (g[i] - a[i]) * gain;
+    g[i] *= ds; a[i] *= da;
+    if (v[i] > vTh && refr[i] <= step && !isStim[i]) { spk.push(i); v[i] = vRest; g[i] = 0; if (adapt && inAL[i]) a[i] += dA; refr[i] = step + refrSteps; }
+    if (g[i] < 1e-4 && g[i] > -1e-4 && v[i] - vRest < 1e-3 && v[i] - vRest > -1e-3 && a[i] < 1e-3 && refr[i] <= step) { inAct[i] = 0; v[i] = vRest; g[i] = 0; a[i] = 0; }
+    else nxt[m++] = i;
+  }
+  const t = act; act = nxt; nxt = t; nAct = m;
+  for (let q = 0; q < stimIdx.length; q++) if (rnd() < stimP[q]) spk.push(stimIdx[q]);
+  for (let q = 0; q < spk.length; q++) out.push(spk[q]);
+  ring[step % delaySteps] = Int32Array.from(spk);
+  step++;
+  let ended = null;
+  for (const [k, s] of stims) if (s.until >= 0 && step >= s.until) { stims.delete(k); (ended ||= []).push(k); }
+  if (ended) { rebuildStims(); postMessage({ type: "ended", keys: ended }); }
+}
+function tick() {
+  const now = performance.now(); let real = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!N || !running) return;
+  owed += speed * real / dt;
+  const want = Math.floor(owed); owed -= want;
+  const out = []; const t0 = performance.now(); let done = 0;
+  while (done < want) { stepOnce(out); done++; if ((done & 7) === 0 && performance.now() - t0 > 11) break; }
+  const spikes = Int32Array.from(out);
+  postMessage({ type: "tick", step, spikes, done, want, active: nAct }, [spikes.buffer]);
+}
+function hops(sources) {
+  const d = new Uint8Array(N).fill(255); let front = [];
+  for (const i of sources) { d[i] = 0; front.push(i); }
+  for (let h = 1; h <= 5 && front.length; h++) {
+    const nf = [];
+    for (const i of front) for (let k = indptr[i]; k < indptr[i + 1]; k++) { if (W[k] <= 0) continue; const j = indices[k]; if (d[j] === 255) { d[j] = h; nf.push(j); } }
+    front = nf;
+  }
+  return d;
+}
+onmessage = ({ data: m }) => {
+  if (m.type === "init") {
+    N = m.N; indptr = m.indptr; indices = m.indices; W = new Float32Array(m.w.length);
+    for (let k = 0; k < m.w.length; k++) W[k] = m.w[k] * wSyn;
+    inAL = new Uint8Array(N); for (const i of m.al) inAL[i] = 1;
+    silenced = new Uint8Array(N); isStim = new Uint8Array(N); resetState(); last = performance.now();
+    setInterval(tick, 16); postMessage({ type: "ready" });
+  } else if (m.type === "stim") {
+    if (m.on) stims.set(m.key, { idx: m.idx, p: m.rate * dt / 1000, until: m.ms > 0 ? step + Math.round(m.ms / dt) : -1 });
+    else stims.delete(m.key);
+    rebuildStims();
+  } else if (m.type === "rate") { for (const [k, r] of Object.entries(m.rates)) { const s = stims.get(k); if (s) s.p = r * dt / 1000; } rebuildStims(); }
+  else if (m.type === "silence") { for (const i of m.idx) silenced[i] = m.on ? 1 : 0; }
+  else if (m.type === "adapt") adapt = m.on;
+  else if (m.type === "speed") speed = m.speed;
+  else if (m.type === "run") { running = m.on; last = performance.now(); }
+  else if (m.type === "reset") { stims.clear(); rebuildStims(); resetState(); postMessage({ type: "ended", keys: "all" }); }
+  else if (m.type === "hops") { const d = hops(m.sources); postMessage({ type: "hops", d }, [d.buffer]); }
+};
+</script>
+
+<script>
+// show any failure on the loading screen instead of hanging silently
+function flyFail(msg) { const t = document.getElementById("loadtxt"); if (t && document.getElementById("loader")) t.textContent = "Error: " + msg; }
+addEventListener("error", e => flyFail(e.message || (e.target && e.target.src ? "could not load " + e.target.src : "unknown error")), true);
+addEventListener("unhandledrejection", e => flyFail(e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+</script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/+esm";
+import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm";
+
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- loading ----------
+const meta = await fetch("meta.json").then(r => r.json());
+const totalBytes = Object.values(meta.files).reduce((a, b) => a + b, 0);
+let loadedBytes = 0;
+async function load(name, T) {
+  // data files are gzip streams stored as base64 text (artifact hosting serves text, not raw binary)
+  const r = await fetch(name.replace(".bin", ".b64.txt"));
+  if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+  const txt = await r.text();
+  loadedBytes += txt.length; $("loadbar").style.width = Math.min(100, loadedBytes / totalBytes * 100) + "%";
+  const bin = atob(txt), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  return new T(buf);
+}
+let files;
+try {
+  files = await Promise.all([
+    load("net_indptr.bin", Int32Array), load("net_indices.bin", Int32Array), load("net_w.bin", Int16Array),
+    load("neurons_pos.bin", Float32Array), load("neurons_type.bin", Uint16Array), load("neurons_class.bin", Uint16Array),
+    load("neurons_small.bin", Uint8Array), load("neurons_root.bin", BigInt64Array),
+    load("mesh_verts.bin", Int16Array), load("mesh_faces.bin", Uint16Array),
+  ]);
+} catch (e) {
+  $("loadtxt").textContent = "Could not load the connectome data: " + e.message + ". Reload the page.";
+  throw e;
+}
+const [indptr, indices, wts, POS, TYPE, CLASS, SMALL, ROOT, MV, MF] = files;
+const N = meta.N;
+const GROUP = new Uint8Array(N), SUPER = new Uint8Array(N), NT = new Uint8Array(N), SIDE = new Uint8Array(N);
+for (let i = 0; i < N; i++) { SUPER[i] = SMALL[i * 4]; NT[i] = SMALL[i * 4 + 1]; SIDE[i] = SMALL[i * 4 + 2]; GROUP[i] = SMALL[i * 4 + 3]; }
+$("loadtxt").textContent = "Starting the simulation…";
+
+// ---------- worker ----------
+const worker = new Worker(URL.createObjectURL(new Blob([$("worker-src").textContent], { type: "text/javascript" })));
+worker.postMessage({ type: "init", N, indptr, indices, w: wts, al: meta.al });
+
+// ---------- labels ----------
+const GROUP_KEYS = meta.groups.map(g => g.key);
+const GCOL = GROUP_KEYS.map(k => new THREE.Color(css("--g-" + k)));
+const SUPER_RU = { sensory: "sensory", sensory_ascending: "sensory ascending", central: "central", motor: "motor",
+  descending: "descending", ascending: "ascending", optic: "optic lobe", visual_projection: "visual projection",
+  visual_centrifugal: "visual centrifugal", endocrine: "endocrine" };
+const NT_RU = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
+  dopamine: "dopamine", serotonin: "serotonin", octopamine: "octopamine" };
+const SIDE_RU = ["—", "left hemisphere", "right hemisphere", "midline"];
+const SENSE_NOTE = {
+  sugar: "taste receptors on the proboscis", bitter: "taste receptors on the proboscis", fruit: "olfactory neurons DM1, DM4",
+  co2: "antennal V glomerulus neurons", looming: "approaching-object detectors", touch: "bristles on the head",
+  sound: "Johnston's organ in the antenna", heat: "antennal thermosensors" };
+const DANGER = new Set(["co2", "looming", "heat"]);
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const typeName = i => meta.types[TYPE[i]] || "untyped";
+
+// ---------- scene ----------
+const canvas = $("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(css("--bg"));
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 20000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+
+// all neurons as points
+const actArr = new Float32Array(N), hopArr = new Float32Array(N).fill(255), grpArr = new Float32Array(N);
+for (let i = 0; i < N; i++) grpArr[i] = GROUP[i];
+const pgeo = new THREE.BufferGeometry();
+pgeo.setAttribute("position", new THREE.BufferAttribute(POS, 3));
+const actAttr = new THREE.BufferAttribute(actArr, 1); actAttr.setUsage(THREE.DynamicDrawUsage);
+const hopAttr = new THREE.BufferAttribute(hopArr, 1);
+pgeo.setAttribute("act", actAttr); pgeo.setAttribute("hop", hopAttr); pgeo.setAttribute("grp", new THREE.BufferAttribute(grpArr, 1));
+const HOPCOL = ["#ffffff", "#ff5e57", "#ffab6e", "#f2c94c", "#7ee0a1", "#5cc8ff"].map(c => new THREE.Color(c));
+const uniforms = { uScale: { value: 1 }, uMode: { value: 0 }, uColors: { value: GCOL }, uHop: { value: HOPCOL } };
+const pmat = new THREE.ShaderMaterial({
+  uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `
+    attribute float act; attribute float hop; attribute float grp;
+    uniform float uScale, uMode; uniform vec3 uColors[9]; uniform vec3 uHop[6];
+    varying vec3 vCol; varying float vA;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      float s; vec3 base = vec3(0.33, 0.40, 0.55);
+      if (uMode < 0.5) {
+        float a = clamp(act, 0.0, 1.0);
+        vCol = mix(base, uColors[int(grp)] * 1.35, a); vA = mix(0.16, 1.0, a); s = mix(2.2, 7.0, a);
+      } else if (hop > 250.0) { vCol = base; vA = 0.05; s = 1.4; }
+      else { vCol = uHop[int(min(hop, 5.0))]; vA = 0.75; s = hop < 0.5 ? 6.0 : 3.6; }
+      gl_PointSize = max(1.0, s * uScale / -mv.z);
+    }`,
+  fragmentShader: `
+    varying vec3 vCol; varying float vA;
+    void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      gl_FragColor = vec4(vCol, vA * smoothstep(0.5, 0.05, r)); }`,
+});
+const points = new THREE.Points(pgeo, pmat);
+scene.add(points);
+
+// key neurons as 3D shapes: one merged geometry, activity from a small float texture
+const K = meta.mesh.keys.length;
+const kidOf = new Int32Array(N).fill(-1); meta.mesh.keys.forEach((n, k) => kidOf[n] = k);
+let vTot = 0, fTot = 0; meta.mesh.vcount.forEach(c => vTot += c); meta.mesh.fcount.forEach(c => fTot += c);
+const mpos = new Float32Array(vTot * 3), mkid = new Float32Array(vTot), mgrp = new Float32Array(vTot), midx = new Uint32Array(fTot * 3);
+{
+  let vo = 0, fo = 0; const sc = meta.mesh.scale;
+  for (let k = 0; k < K; k++) {
+    const vc = meta.mesh.vcount[k], fc = meta.mesh.fcount[k], gg = GROUP[meta.mesh.keys[k]];
+    for (let q = 0; q < vc * 3; q++) mpos[vo * 3 + q] = MV[vo * 3 + q] * sc;
+    for (let q = 0; q < vc; q++) { mkid[vo + q] = k; mgrp[vo + q] = gg; }
+    for (let q = 0; q < fc * 3; q++) midx[fo * 3 + q] = MF[fo * 3 + q] + vo;
+    vo += vc; fo += fc;
+  }
+}
+const mgeo = new THREE.BufferGeometry();
+mgeo.setAttribute("position", new THREE.BufferAttribute(mpos, 3));
+mgeo.setAttribute("kid", new THREE.BufferAttribute(mkid, 1));
+mgeo.setAttribute("grp", new THREE.BufferAttribute(mgrp, 1));
+mgeo.setIndex(new THREE.BufferAttribute(midx, 1));
+mgeo.computeVertexNormals();
+const texData = new Float32Array(K * 4);
+for (let k = 0; k < K; k++) texData[k * 4 + 1] = 255;  // hop distance: unreached
+const actTex = new THREE.DataTexture(texData, K, 1, THREE.RGBAFormat, THREE.FloatType);
+actTex.needsUpdate = true;
+const mmat = new THREE.ShaderMaterial({
+  uniforms: { uAct: { value: actTex }, uK: { value: K }, uMode: uniforms.uMode, uColors: uniforms.uColors, uHop: uniforms.uHop },
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `
+    attribute float kid; attribute float grp;
+    uniform sampler2D uAct; uniform float uK, uMode; uniform vec3 uColors[9]; uniform vec3 uHop[6];
+    varying vec3 vN; varying vec3 vC; varying float vA; varying float vGlow;
+    void main() {
+      vec4 t = texture2D(uAct, vec2((kid + 0.5) / uK, 0.5));
+      vN = normalize(normalMatrix * normal);
+      vec3 base = vec3(0.36, 0.42, 0.55);
+      if (uMode < 0.5) { float a = t.r; vC = mix(base, uColors[int(grp)], 0.3 + 0.7 * a); vA = mix(0.13, 0.92, a); vGlow = a; }
+      else { float h = t.g; if (h > 250.0) { vC = base; vA = 0.06; vGlow = 0.0; } else { vC = uHop[int(min(h, 5.0))]; vA = 0.6; vGlow = 0.3; } }
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: `
+    varying vec3 vN; varying vec3 vC; varying float vA; varying float vGlow;
+    void main() { float l = 0.42 + 0.58 * abs(dot(vN, normalize(vec3(0.35, 0.55, 0.75))));
+      gl_FragColor = vec4(vC * l + vC * vGlow * 0.8, vA); }`,
+});
+const shapes = new THREE.Mesh(mgeo, mmat);
+scene.add(shapes);
+
+// selection marker
+const selGeo = new THREE.BufferGeometry(); selGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
+const selMark = new THREE.Points(selGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 16, sizeAttenuation: false, transparent: true, opacity: 0.9,
+  map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+    x.strokeStyle = "#fff"; x.lineWidth = 5; x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.stroke(); return new THREE.CanvasTexture(c); })(),
+  depthTest: false }));
+selMark.visible = false; scene.add(selMark);
+
+pgeo.computeBoundingSphere();
+const R = pgeo.boundingSphere.radius, C0 = pgeo.boundingSphere.center;
+controls.target.copy(C0);
+camera.position.set(C0.x, C0.y + R * 0.1, C0.z + R * 2.15);
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
+  uniforms.uScale.value = innerHeight * renderer.getPixelRatio() * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.35;
+}
+addEventListener("resize", resize); resize();
+
+// ---------- UI state ----------
+let viewMode = 0, holdMode = false, gainMul = 1, simStep = 0, lastTickStep = 0, running = true;
+const activeSenses = new Set();
+const custom = new Map();  // key -> {idx, label}
+const silencedTypes = new Set();
+
+const sensesEl = $("senses");
+for (const [key, s] of Object.entries(meta.senses)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "sense"; b.id = "sense-" + key; b.setAttribute("aria-pressed", "false");
+  b.innerHTML = `<b>${cap(s.label.replace(/^Danger: /, ""))}${DANGER.has(key) ? ' <span class="tag">danger</span>' : ""}</b><small>${SENSE_NOTE[key] || ""} · ${s.idx.length} neurons</small>`;
+  b.onclick = () => toggleSense(key);
+  sensesEl.append(b);
+}
+function sendStim(key, idx, base) {
+  worker.postMessage({ type: "stim", key, on: true, idx, rate: base * gainMul, ms: holdMode ? 0 : 100 });
+}
+function toggleSense(key) {
+  const b = $("sense-" + key), s = meta.senses[key];
+  if (holdMode && activeSenses.has(key)) { worker.postMessage({ type: "stim", key, on: false }); activeSenses.delete(key); b.setAttribute("aria-pressed", "false"); }
+  else { sendStim(key, s.idx, s.rate); activeSenses.add(key); b.setAttribute("aria-pressed", "true"); b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); }
+  if (viewMode === 1) requestHops();
+}
+function setSeg(ids, on) { ids.forEach(id => $(id).setAttribute("aria-pressed", String(id === on))); }
+$("mode-pulse").onclick = () => { holdMode = false; setSeg(["mode-pulse", "mode-hold"], "mode-pulse"); };
+$("mode-hold").onclick = () => { holdMode = true; setSeg(["mode-pulse", "mode-hold"], "mode-hold"); };
+$("gain").oninput = e => {
+  gainMul = +e.target.value; $("gainv").textContent = "×" + gainMul;
+  const rates = {}; for (const k of activeSenses) if (meta.senses[k]) rates[k] = meta.senses[k].rate * gainMul;
+  for (const k of custom.keys()) rates[k] = 150 * gainMul;
+  worker.postMessage({ type: "rate", rates });
+};
+$("adapt").onchange = e => worker.postMessage({ type: "adapt", on: e.target.checked });
+$("shapes").onchange = e => shapes.visible = e.target.checked;
+$("view-act").onclick = () => setView(0);
+$("view-hops").onclick = () => setView(1);
+function setView(m) {
+  viewMode = m; uniforms.uMode.value = m; setSeg(["view-act", "view-hops"], m ? "view-hops" : "view-act");
+  $("groups").hidden = !!m; $("groupsTitle").hidden = !!m; $("hopsLegend").hidden = !m;
+  if (m) requestHops();
+}
+function requestHops() {
+  let src = [];
+  for (const k of activeSenses) src = src.concat(meta.senses[k]?.idx || []);
+  for (const c of custom.values()) src = src.concat(c.idx);
+  if (!src.length) src = meta.senses.looming.idx;
+  worker.postMessage({ type: "hops", sources: src });
+}
+{
+  const leg = $("hopsLegend");
+  ["source (stimulus)", "1 synapse", "2 synapses", "3 synapses", "4 synapses", "5 synapses"].forEach((t, i) => {
+    const d = document.createElement("div"); d.innerHTML = `<i style="background:#${HOPCOL[i].getHexString()}"></i>${t}`; leg.append(d); });
+  const d = document.createElement("div"); d.style.color = "var(--muted)";
+  d.textContent = "Shows where the signal could reach through the wiring, even if it does not get there in the simulation."; leg.append(d);
+}
+
+const SPEEDS = [[5, "×200"], [20, "×50"], [100, "×10"], [500, "×2"]];
+for (const [sp, lab] of SPEEDS) {
+  const b = document.createElement("button"); b.type = "button"; b.id = "speed-" + sp; b.textContent = lab;
+  b.title = `1 second on screen = ${sp} ms of brain time`;
+  b.setAttribute("aria-pressed", String(sp === 20));
+  b.onclick = () => { worker.postMessage({ type: "speed", speed: sp }); setSeg(SPEEDS.map(s => "speed-" + s[0]), b.id); };
+  $("speeds").append(b);
+}
+$("play").onclick = () => { running = !running; worker.postMessage({ type: "run", on: running });
+  $("play").textContent = running ? "❚❚" : "▶"; $("play").setAttribute("aria-label", running ? "Pause" : "Resume"); };
+$("reset").onclick = () => {
+  worker.postMessage({ type: "reset" }); actArr.fill(0); simStep = 0; recent.length = 0;
+  for (const k of activeSenses) $("sense-" + k)?.setAttribute("aria-pressed", "false");
+  activeSenses.clear(); custom.clear(); $("cardStim").setAttribute("aria-pressed", "false");
+};
+$("mobileToggle").onclick = () => { const o = $("right").classList.toggle("open"); $("mobileToggle").setAttribute("aria-expanded", String(o)); };
+
+// groups panel
+const groupSize = new Uint32Array(GROUP_KEYS.length); for (let i = 0; i < N; i++) groupSize[GROUP[i]]++;
+const groupRows = meta.groups.map((g, gi) => {
+  const d = document.createElement("div"); d.className = "grp";
+  d.innerHTML = `<i style="background:var(--g-${g.key})"></i><span>${g.label}</span><span class="n">0</span><div class="bar"><span style="background:var(--g-${g.key})"></span></div>`;
+  d.title = `Neurons in this group: ${groupSize[gi].toLocaleString("en")}`;
+  $("groups").append(d);
+  return { n: d.querySelector(".n"), bar: d.querySelector(".bar span"), peak: 30 };
+});
+
+// ---------- simulation stream ----------
+const recent = [];           // [{step, spikes}] inside the 20 ms window
+const WIN = 200;             // steps = 20 ms
+const isGF = new Uint8Array(N), isMN = new Uint8Array(N); meta.gf.forEach(i => isGF[i] = 1); meta.mn9.forEach(i => isMN[i] = 1);
+let pendingSpikes = [], lagInfo = { done: 1, want: 1 };
+worker.onmessage = ({ data: m }) => {
+  if (m.type === "ready") { $("loader").remove(); toggleSense("looming"); }
+  else if (m.type === "tick") {
+    simStep = m.step; lagInfo = { done: m.done, want: m.want };
+    pendingSpikes.push(m.spikes); recent.push({ step: m.step, from: m.step - m.done, spikes: m.spikes });
+  } else if (m.type === "ended") {
+    if (m.keys === "all") return;  // reset already cleared the UI
+    for (const k of m.keys) { activeSenses.delete(k); $("sense-" + k)?.setAttribute("aria-pressed", "false"); }
+  } else if (m.type === "hops") {
+    hopArr.set(m.d); hopAttr.needsUpdate = true;
+    for (let k = 0; k < K; k++) texData[k * 4 + 1] = m.d[meta.mesh.keys[k]];
+    actTex.needsUpdate = true;
+  }
+};
+
+const mark = new Uint32Array(N); let markGen = 0;
+function updatePanels() {
+  while (recent.length && recent[0].step < simStep - WIN) recent.shift();
+  markGen++; const counts = new Uint32Array(GROUP_KEYS.length);
+  let gfL = 0, gfR = 0, mnL = 0, mnR = 0;
+  for (const r of recent) for (const i of r.spikes) {
+    if (mark[i] !== markGen) { mark[i] = markGen; counts[GROUP[i]]++; }
+    if (isGF[i]) SIDE[i] === 1 ? gfL++ : gfR++;
+    if (isMN[i]) SIDE[i] === 1 ? mnL++ : mnR++;
+  }
+  counts.forEach((c, gi) => { const r = groupRows[gi]; r.peak = Math.max(r.peak, c);
+    r.n.textContent = c.toLocaleString("en"); r.bar.style.width = (c / r.peak * 100).toFixed(1) + "%"; });
+  const span = Math.max(1, recent.length ? simStep - recent[0].from : 0) * 0.1 / 1000;  // exact time covered by the window
+  const hz = x => Math.round(x / span);
+  $("gfv").textContent = `${hz(gfL)} / ${hz(gfR)} Hz`; $("mnv").textContent = `${hz(mnL)} / ${hz(mnR)} Hz`;
+  const gfOn = hz(gfL) + hz(gfR) > 60, mnOn = hz(mnL) + hz(mnR) > 40;
+  $("ro-gf").classList.toggle("on", gfOn); $("gfs").textContent = gfOn ? "Command: jump and take off" : "Resting";
+  $("ro-mn").classList.toggle("on", mnOn); $("mns").textContent = mnOn ? "Proboscis is swallowing" : "Resting";
+  $("clock").textContent = (simStep * 0.1).toFixed(1) + " ms";
+  const ratio = lagInfo.want ? lagInfo.done / lagInfo.want : 1;
+  $("lag").hidden = ratio > 0.8;
+  if (ratio <= 0.8) $("lag").textContent = `Your computer can't keep up: the actual slow-down is ${Math.round(1 / Math.max(ratio, 0.01))}× greater`;
+  if (selected >= 0) $("cardRate").textContent = hz(countSpikes(selected)) + " Hz";
+}
+function countSpikes(n) { let c = 0; for (const r of recent) for (const i of r.spikes) if (i === n) c++; return c; }
+
+// ---------- hover + selection ----------
+const tip = $("tip"); let mouse = null, selected = -1;
+const v3 = new THREE.Vector3();
+function pick(x, y) {
+  let best = -1, bd = 14 * 14;
+  const cand = new Set();
+  for (const r of recent) for (const i of r.spikes) cand.add(i);
+  if (shapes.visible) for (const k of meta.mesh.keys) cand.add(k);
+  for (const i of cand) {
+    if (viewMode === 1 && hopArr[i] > 250) continue;
+    v3.set(POS[i * 3], POS[i * 3 + 1], POS[i * 3 + 2]).project(camera);
+    if (v3.z > 1) continue;
+    const sx = (v3.x + 1) / 2 * innerWidth, sy = (1 - v3.y) / 2 * innerHeight, d = (sx - x) ** 2 + (sy - y) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+canvas.addEventListener("pointermove", e => { mouse = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointerleave", () => { mouse = null; tip.hidden = true; });
+let downAt = null;
+canvas.addEventListener("pointerdown", e => downAt = [e.clientX, e.clientY]);
+canvas.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const i = pick(e.clientX, e.clientY); if (i >= 0) select(i);
+});
+function describe(i) {
+  const sc = meta.supers[SUPER[i]], nt = meta.nts[NT[i]];
+  return { title: typeName(i), group: meta.groups[GROUP[i]].label, sup: SUPER_RU[sc] || sc || "—", nt: NT_RU[nt] || nt || "—", side: SIDE_RU[SIDE[i]] };
+}
+function sameType(i) { const t = TYPE[i]; const out = []; if (!t) return [i]; for (let j = 0; j < N; j++) if (TYPE[j] === t) out.push(j); return out; }
+function select(i) {
+  selected = i; const d = describe(i);
+  $("cardTitle").textContent = d.title;
+  $("cardDl").innerHTML = `<dt>Region</dt><dd>${d.group}</dd><dt>Class</dt><dd>${d.sup}${meta.classes[CLASS[i]] ? " · " + meta.classes[CLASS[i]] : ""}</dd>
+    <dt>Transmitter</dt><dd>${d.nt}</dd><dt>Side</dt><dd>${d.side}</dd><dt>Firing rate</dt><dd class="num" id="cardRate">—</dd><dt>ID</dt><dd class="num">${ROOT[i]}</dd>`;
+  const same = sameType(i), key = "type:" + TYPE[i];
+  $("cardStim").textContent = custom.has(key) ? "Stop stimulating" : `Stimulate this type (${same.length} neurons)`;
+  $("cardStim").setAttribute("aria-pressed", String(custom.has(key)));
+  $("cardSilence").textContent = silencedTypes.has(key) ? "Turn back on" : `Silence this type (${same.length})`;
+  $("cardSilence").setAttribute("aria-pressed", String(silencedTypes.has(key)));
+  $("cardLink").href = `https://codex.flywire.ai/app/cell_details?root_id=${ROOT[i]}&data_version=783`;
+  $("cardStim").onclick = () => {
+    if (custom.has(key)) { worker.postMessage({ type: "stim", key, on: false }); custom.delete(key); }
+    else { custom.set(key, { idx: same }); worker.postMessage({ type: "stim", key, on: true, idx: same, rate: 150 * gainMul, ms: 0 }); }
+    select(i); if (viewMode === 1) requestHops();
+  };
+  $("cardSilence").onclick = () => {
+    const on = !silencedTypes.has(key); on ? silencedTypes.add(key) : silencedTypes.delete(key);
+    worker.postMessage({ type: "silence", idx: same, on }); select(i);
+  };
+  selGeo.attributes.position.array.set([POS[i * 3], POS[i * 3 + 1], POS[i * 3 + 2]]); selGeo.attributes.position.needsUpdate = true;
+  selMark.visible = true; $("card").hidden = false;
+}
+$("cardClose").onclick = () => { $("card").hidden = true; selMark.visible = false; selected = -1; };
+
+// ---------- render loop ----------
+let lastT = performance.now(), lastStepSeen = 0, panelT = 0;
+renderer.setAnimationLoop(now => {
+  const realDt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  const simDt = Math.max(0, (simStep - lastStepSeen) * 0.1); lastStepSeen = simStep;
+  const decay = Math.max(Math.exp(-simDt / 6), Math.exp(-realDt / 0.22));
+  for (let i = 0; i < N; i++) if (actArr[i] > 0.003) actArr[i] *= decay; else actArr[i] = 0;
+  for (const s of pendingSpikes) for (const i of s) actArr[i] = 1;
+  pendingSpikes = [];
+  actAttr.needsUpdate = true;
+  for (let k = 0; k < K; k++) texData[k * 4] = actArr[meta.mesh.keys[k]];
+  actTex.needsUpdate = true;
+  if (now - panelT > 120) { panelT = now; updatePanels();
+    if (mouse) { const i = pick(mouse[0], mouse[1]);
+      if (i < 0) tip.hidden = true;
+      else { const d = describe(i); tip.innerHTML = `<b>${d.title}</b><div class="m">${d.group} · ${d.side}</div>`;
+        tip.hidden = false; tip.style.left = Math.min(mouse[0] + 14, innerWidth - 270) + "px"; tip.style.top = (mouse[1] + 14) + "px"; } } }
+  controls.update(); renderer.render(scene, camera);
+});
+</script>
+
+</body>
+</html>

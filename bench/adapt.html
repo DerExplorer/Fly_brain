@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Adaptation test</title>
+<style>body{font:13px ui-monospace,monospace;background:#111;color:#ddd;padding:16px}pre{white-space:pre-wrap}</style></head>
+<body><pre id="out">загрузка…</pre>
+<script type="module">
+const out = document.getElementById("out"); const log = s => { out.textContent += "\n" + s; };
+const [indptr, indices, w, stim] = await Promise.all([
+  fetch("indptr.bin").then(r => r.arrayBuffer()).then(b => new Int32Array(b)),
+  fetch("indices.bin").then(r => r.arrayBuffer()).then(b => new Int32Array(b)),
+  fetch("w.bin").then(r => r.arrayBuffer()).then(b => new Int16Array(b)),
+  fetch("stim.json").then(r => r.json()),
+]);
+const N = stim.N;
+const dt = 0.1, vRest = -52, vTh = -45, tauM = 20, tauS = 5, refrSteps = 22, delaySteps = 18, wSyn = 0.275;
+const dm = Math.exp(-dt / tauM), ds = Math.exp(-dt / tauS), gain = 1 - dm;
+const W = new Float32Array(w.length); for (let k = 0; k < w.length; k++) W[k] = w[k] * wSyn;
+
+// LIF + spike-frequency adaptation current a (mV), a += dA per spike, decays with tauA
+const inAL = new Uint8Array(N); stim.al.forEach(i => inAL[i] = 1);
+function run(stims, ms, stimMs, dA, tauA, seed = 1) {
+  const da = Math.exp(-dt / tauA);
+  const v = new Float32Array(N).fill(vRest), g = new Float32Array(N), a = new Float32Array(N), refr = new Int32Array(N);
+  const isStim = new Uint8Array(N); const sIdx = [], sP = [];
+  for (const [idx, hz] of stims) for (const i of idx) { isStim[i] = 1; sIdx.push(i); sP.push(hz * dt / 1000); }
+  const ring = Array.from({ length: delaySteps }, () => []);
+  const inAct = new Uint8Array(N); let act = new Int32Array(N), nAct = 0, nxt = new Int32Array(N);
+  let s = seed >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const steps = Math.round(ms / dt), stimSteps = Math.round(stimMs / dt);
+  const per50 = new Array(Math.ceil(ms / 50)).fill(0); const count = new Uint32Array(N);
+  for (let step = 0; step < steps; step++) {
+    const arr = ring[step % delaySteps];
+    for (let q = 0; q < arr.length; q++) { const i = arr[q];
+      for (let k = indptr[i]; k < indptr[i + 1]; k++) { const j = indices[k]; g[j] += W[k]; if (!inAct[j]) { inAct[j] = 1; act[nAct++] = j; } } }
+    const spk = []; let m = 0;
+    for (let q = 0; q < nAct; q++) { const i = act[q];
+      if (refr[i] <= step) v[i] = vRest + (v[i] - vRest) * dm + (g[i] - a[i]) * gain;
+      g[i] *= ds; a[i] *= da;
+      if (v[i] > vTh && refr[i] <= step && !isStim[i]) { spk.push(i); v[i] = vRest; g[i] = 0; if (inAL[i]) a[i] += dA; refr[i] = step + refrSteps; }
+      if (Math.abs(g[i]) < 1e-4 && Math.abs(v[i] - vRest) < 1e-3 && a[i] < 1e-3 && refr[i] <= step) { inAct[i] = 0; v[i] = vRest; g[i] = 0; a[i] = 0; }
+      else nxt[m++] = i; }
+    const t = act; act = nxt; nxt = t; nAct = m;
+    if (step < stimSteps) for (let q = 0; q < sIdx.length; q++) if (rnd() < sP[q]) { const i = sIdx[q]; spk.push(i); refr[i] = step + refrSteps; }
+    for (const i of spk) count[i]++;
+    per50[Math.floor(step * dt / 50)] += spk.length;
+    ring[step % delaySteps] = spk;
+  }
+  const hz = i => count[i] / (ms / 1000);
+  let nact = 0; for (let i = 0; i < N; i++) if (!isStim[i] && count[i] / (ms / 1000) >= 2) nact++;
+  let kc = 0; for (const i of stim.kc) if (count[i] > 0) kc++;
+  return { per50, hz, nact, kc };
+}
+const f = x => x.toFixed(0);
+for (const [dA, tauA] of [[0, 100], [2, 300], [4, 300], [8, 300], [4, 1000]]) {
+  await new Promise(r => setTimeout(r, 10));
+  const su = run([[stim.sugar, 150]], 500, 500, dA, tauA);
+  const sb = run([[stim.sugar, 150], [stim.bitter, 150]], 500, 500, dA, tauA);
+  const lo = run([[stim.looming, 100]], 500, 500, dA, tauA);
+  const co = run([[stim.co2, 100]], 500, 500, dA, tauA);
+  const co2off = run([[stim.co2, 100]], 600, 100, dA, tauA);
+  const fr = run([[stim.fruit, 100]], 500, 500, dA, tauA);
+  log(`dA=${dA} tauA=${tauA}: сахар MN9=${f(su.hz(stim.mn9[0]))}/${f(su.hz(stim.mn9[1]))}Гц  сахар+горечь MN9=${f(sb.hz(stim.mn9[0]))}/${f(sb.hz(stim.mn9[1]))}  тень GF=${f(lo.hz(stim.gf[0]))}/${f(lo.hz(stim.gf[1]))}`);
+  log(`   CO2: активных ${co.nact}, KC ${co.kc}/${stim.kc.length};  фрукты: активных ${fr.nact}, KC ${fr.kc};  CO2 выкл. в 100мс → ${co2off.per50.join(",")}`);
+}
+log("ГОТОВО");
+</script></body></html>
