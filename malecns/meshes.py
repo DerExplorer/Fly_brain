@@ -1,4 +1,4 @@
-"""Fetch MaleCNS neuron surface meshes (neuroglancer legacy .ngmesh, nm) and simplify them for the browser."""
+"""Fetch MaleCNS neuron meshes (.ngmesh, nm) and simplify them."""
 from __future__ import annotations
 
 import threading

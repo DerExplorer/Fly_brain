@@ -1,6 +1,5 @@
-"""Build a 3D HTML visualisation of flypoke simulations on FlyWire neuron meshes.
+"""Build fly_brain_3d.html: a recorded taste simulation shown on FlyWire neuron meshes.
 
-Run from the flyviz folder:
     uv run --project ../flypoke --with cloud-volume --with fast-simplification python build_viz.py
 """
 from __future__ import annotations
@@ -29,9 +28,9 @@ TEMPLATE = HERE / "template.html"
 
 TRIALS = 5
 BIN_MS = 20.0
-TOP_DOWNSTREAM = 120          # most active non-stimulated neurons per condition (union taken)
-FACES_TARGET = 2500           # faces per neuron after simplification
-VOXEL_NM = np.array([4.0, 4.0, 40.0])  # annotation positions are in FlyWire voxels
+TOP_DOWNSTREAM = 120
+FACES_TARGET = 2500
+VOXEL_NM = np.array([4.0, 4.0, 40.0])
 MN9 = [720575940660219265, 720575940618238523]
 
 
@@ -50,7 +49,6 @@ def simulate(net: D.Network):
         t0 = time.time()
         rec = S.run(net, stim, params, n_trials=TRIALS, seed=0)
         rates = rec.rates(net.n)
-        # time-binned rate (Hz) averaged over trials, kept sparse: only neurons that spike
         b = np.minimum((rec.times / BIN_MS).astype(np.int64), n_bins - 1)
         spiking = np.unique(rec.ids)
         pos = {int(i): k for k, i in enumerate(spiking)}
@@ -94,14 +92,12 @@ def fetch_meshes(root_ids: list[int]) -> dict[int, tuple[np.ndarray, np.ndarray]
         return v.astype(np.float32), fc.astype(np.int32)
 
     def one(rid: int):
-        f = MESH_CACHE / f"{rid}.npz"
+        f = MESH_CACHE / f"{rid}_{FACES_TARGET}.npz"
         if f.exists():
             z = np.load(f)
-            v, fc = z["v"], z["f"]
-        else:
-            m = list(vol.mesh.get(rid).values())[0]
-            v, fc = m.vertices.astype(np.float32), m.faces.astype(np.int64)
-        v, fc = simplify(v, fc)
+            return rid, z["v"], z["f"]
+        m = list(vol.mesh.get(rid).values())[0]
+        v, fc = simplify(m.vertices.astype(np.float32), m.faces.astype(np.int64))
         np.savez_compressed(f, v=v, f=fc)
         return rid, v, fc
 
@@ -113,7 +109,7 @@ def fetch_meshes(root_ids: list[int]) -> dict[int, tuple[np.ndarray, np.ndarray]
             try:
                 rid, v, fc = fu.result()
                 res[rid] = (v, fc)
-            except Exception as e:  # keep going; a missing neuron just isn't drawn
+            except Exception as e:
                 print(f"  mesh failed: {e}", flush=True)
             if k % 10 == 0 or k == len(futs):
                 print(f"  meshes {k}/{len(futs)}  ({time.time() - t0:.0f}s)", flush=True)
@@ -135,7 +131,6 @@ def main():
     print(f"rendering {len(idx)} neurons; fetching meshes...", flush=True)
     meshes = fetch_meshes(rids)
 
-    # brain context: somata / representative points of every neuron
     ann = D.ensure_data()[0]
     import pandas as pd
     pts = pd.read_csv(ann, sep="\t", usecols=["pos_x", "pos_y", "pos_z"]).dropna().to_numpy() * VOXEL_NM
@@ -144,10 +139,9 @@ def main():
 
     all_v = np.concatenate([v for v, _ in meshes.values()] + [pts])
     center = (all_v.min(0) + all_v.max(0)) / 2
-    scale = 1.0 / 1000.0  # nm -> micrometres
 
-    def tf(v):  # centre, µm, flip y so dorsal is up
-        w = (v - center) * scale
+    def tf(v):  # nm -> µm, dorsal up
+        w = (v - center) / 1000.0
         w[:, 1] *= -1
         return w.astype(np.float32)
 

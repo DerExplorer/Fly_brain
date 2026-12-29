@@ -1,4 +1,4 @@
-"""Fetch and parse MaleCNS neuroglancer-precomputed skeletons (public GCS bucket, 1 nm units)."""
+"""Fetch MaleCNS skeletons (nm)."""
 from __future__ import annotations
 
 import time
@@ -55,7 +55,6 @@ def fetch_many(bodies, threads: int = 32, label: str = "skeletons") -> dict[int,
 
 
 if __name__ == "__main__":
-    # prefetch skeletons of traced neurons that have no soma position
     import pandas as pd
     a = pd.read_feather(Path(__file__).parent / "data" / "body-annotations-male-cns-v1.0-minconf-0.5.feather")
     t = a[a.status == "Traced"]

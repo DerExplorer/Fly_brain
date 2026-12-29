@@ -1,4 +1,4 @@
-# raw data and caches: re-downloaded by the build scripts (see README)
+# downloaded data and caches
 malecns/data/
 malecns/skel/
 malecns/mesh_cache/
@@ -7,11 +7,9 @@ mesh_cache/
 bench/*.bin
 active_union.npy
 
-# python / scratch
 __pycache__/
 *.pyc
 *.log
 *.bak*.py
 
-# superseded by the .b64.txt copies the page loads
 live/*.bin

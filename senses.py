@@ -1,5 +1,3 @@
-"""Sense definitions shared by the benchmark and the live-page builder."""
-
 # key -> (label, selector for flypoke Network.select, Poisson rate Hz)
 SENSES = {
     "sugar":   ("Sugar", "cell_sub_class=sugar", 150.0),

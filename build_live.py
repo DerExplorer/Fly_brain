@@ -1,12 +1,12 @@
-"""Build data files for the live, in-browser fly brain simulation (live/ folder).
+"""Build the data files for live/ (FlyWire female brain).
 
-Run from the flyviz folder:
     FLYPOKE_DATA=../flypoke/data PYTHONPATH=../flypoke/src uv run --no-project \
         --with cloud-volume --with fast-simplification --with pandas --with pyarrow --with scipy --with rich \
         python build_live.py
 """
 from __future__ import annotations
 
+import base64
 import gzip
 import json
 import time
@@ -21,12 +21,11 @@ from flypoke import sim as S
 from senses import SENSES
 
 OUT = Path(__file__).resolve().parent / "live"
-KEY_STIM_PER_SENSE = 20      # sensory neurons per sense drawn as 3D shapes
+KEY_STIM_PER_SENSE = 20
 KEY_DOWNSTREAM_PER_SENSE = 105
-EARLY_MS = 150.0             # rank downstream neurons by early activity (before any loop builds up)
+EARLY_MS = 150.0  # rank by early activity, before loops build up
 B.FACES_TARGET = 1200
 
-# display groups: key -> (label, predicate on the annotation row)
 GROUPS = [
     ("sensory", "Sensory inputs"),
     ("al", "Antennal lobe (smell)"),
@@ -97,7 +96,7 @@ def main():
     pos = ann.loc[n["root_id"].to_numpy(), ["pos_x", "pos_y", "pos_z"]].to_numpy(dtype=np.float64) * B.VOXEL_NM
     center = (np.nanmin(pos, 0) + np.nanmax(pos, 0)) / 2
 
-    def tf(v):  # nm -> centred µm, dorsal up
+    def tf(v):  # nm -> µm, dorsal up
         w = (np.asarray(v, dtype=np.float64) - center) / 1000.0
         w[:, 1] *= -1
         return w.astype(np.float32)
@@ -109,7 +108,6 @@ def main():
     sizes["net_indices.bin"] = write_gz("net_indices.bin", W.indices.astype(np.int32))
     sizes["net_w.bin"] = write_gz("net_w.bin", np.round(W.data).astype(np.int16))
 
-    # neurons: positions + compact annotations
     sizes["neurons_pos.bin"] = write_gz("neurons_pos.bin", np.nan_to_num(tf(pos)))
     types = sorted(n["cell_type"].dropna().astype(str).unique().tolist())
     tix = {t: i + 1 for i, t in enumerate(types)}
@@ -135,7 +133,7 @@ def main():
     rids = n["root_id"].to_numpy()[keys].tolist()
     meshes = B.fetch_meshes(rids)
 
-    # meshes: per key neuron, local uint16 faces; vertices quantised to int16 at 0.05 µm
+    # vertices are int16 in 0.05 µm steps
     kept, vcount, fcount, verts, faces = [], [], [], [], []
     for k, rid in zip(keys, rids):
         if rid not in meshes:
@@ -159,10 +157,7 @@ def main():
         mn9=net.index_of(B.MN9).tolist(),
         gf=net.select("cell_type=DNp01").tolist(),
         mesh=dict(keys=kept, vcount=vcount, fcount=fcount, scale=1 / 20),
-        files={k: v for k, v in sizes.items()},
     )
-    # artifact hosting serves text, not raw binary: ship each gzip file as base64 text
-    import base64
     meta["files"] = {}
     for name in sizes:
         t = name.replace(".bin", ".b64.txt")

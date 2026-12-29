@@ -1,22 +1,17 @@
-"""Decode the coarse levels of the MaleCNS synapse spatial index (neuroglancer precomputed annotations, sharded).
-
-Synapses fill the neuropil, so a random sample of them shows the true shape of brain and nerve cord
-(neuromere bulges, the oesophageal foramen, nerve roots) better than cell bodies, which sit in the rind.
-Output: data/syn/points_nm.npy  (float32, n x 3, nm)
-"""
+"""Sample of MaleCNS synapse positions (coarse levels of the neuroglancer index) -> data/syn/points_nm.npy"""
 import gzip
 from pathlib import Path
 
 import numpy as np
 
 D = Path(__file__).resolve().parent / "data" / "syn"
-VOX = 8.0   # nm per voxel (info: dimensions 8e-09 m)
+VOX = 8.0   # nm
 
 
 def chunks(path: Path):
     b = path.read_bytes()
-    start, end = np.frombuffer(b, "<u8", 2, 0)             # one minishard (minishard_bits = 0)
-    base = 16                                              # shard index size
+    start, end = np.frombuffer(b, "<u8", 2, 0)
+    base = 16   # size of the shard index
     idx = np.frombuffer(gzip.decompress(b[base + start: base + end]), "<u8").reshape(3, -1)
     offs = np.cumsum(idx[1]) + np.concatenate([[0], np.cumsum(idx[2])[:-1]])
     for o, n in zip(offs, idx[2]):
@@ -30,7 +25,7 @@ for lvl in range(4):
         if not count:
             continue
         rec = (len(data) - 8 - 8 * count) // count
-        geom = np.ndarray((count, 6), "<f4", data, 8, (rec, 4))   # line: pre point xyz, post point xyz (voxels)
+        geom = np.ndarray((count, 6), "<f4", data, 8, (rec, 4))   # pre xyz, post xyz
         pts.append(geom[:, :3].copy())
 pts = np.concatenate(pts) * VOX
 np.save(D / "points_nm.npy", pts.astype(np.float32))

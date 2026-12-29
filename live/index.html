@@ -8,8 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: full-bleed 3D scene; instrument panels float over it — senses left, brain regions right, transport bottom.
-   Deliberately single dark look: a microscope / electrophysiology console. */
 :root {
   color-scheme: dark;
   --bg: #070a10;
@@ -24,7 +22,6 @@
   --font-display: "Unbounded", "Onest", system-ui, sans-serif;
   --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-data: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  /* brain region colours (also used in the 3D scene) */
   --g-sensory: #7ee0a1; --g-al: #f2c94c; --g-mb: #ff8fb1; --g-lh: #ffab6e; --g-cx: #a597ff;
   --g-visual: #5cc8ff; --g-descending: #45e0cf; --g-motor: #ff5e57; --g-central: #c3cde0;
 }
@@ -42,7 +39,6 @@ button { cursor: pointer; }
 .eyebrow { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 
-/* left: senses */
 #left { left: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 318px; max-height: calc(100% - 120px);
   overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
@@ -68,7 +64,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .check input { accent-color: var(--accent); margin-top: 2px; }
 .hint { color: var(--muted); font-size: 12px; margin: 0; }
 
-/* right: regions */
 #right { right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 300px; max-height: calc(100% - 120px);
   overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .clock { display: flex; justify-content: space-between; align-items: baseline; }
@@ -91,7 +86,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .hops div { display: flex; gap: 8px; align-items: center; }
 .hops i { width: 9px; height: 9px; border-radius: 50%; }
 
-/* bottom: transport */
 #transport { left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 8px 10px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
 #transport .btn { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; font-size: 13px; }
@@ -99,7 +93,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .slow { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
 #lag { color: var(--danger); font-size: 12px; }
 
-/* selected neuron card */
 #card { left: 50%; transform: translateX(-50%); top: calc(16px + env(safe-area-inset-top, 0px)); width: 340px; max-width: calc(100% - 32px); padding: 14px; display: grid; gap: 8px; }
 #card h2 { margin: 0; font: 600 15px/1.3 var(--font-body); }
 #card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12.5px; }
@@ -200,8 +193,7 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 <div id="tip" hidden></div>
 
 <script type="text/js-worker" id="worker-src">
-// LIF network of Shiu et al. 2024 (Nature), same constants and integration as flypoke,
-// plus optional spike-frequency adaptation in antennal-lobe neurons.
+// LIF network of Shiu et al. 2024 (Nature) with spike-frequency adaptation
 const dt = 0.1, vRest = -52, vTh = -45, dm = Math.exp(-dt / 20), ds = Math.exp(-dt / 5), gain = 1 - dm;
 const refrSteps = 22, delaySteps = 18, wSyn = 0.275, dA = 8, da = Math.exp(-dt / 300);
 let N, indptr, indices, W, v, g, a, refr, inAct, act, nxt, nAct, ring, step, inAL, silenced, isStim;
@@ -286,7 +278,6 @@ onmessage = ({ data: m }) => {
 </script>
 
 <script>
-// show any failure on the loading screen instead of hanging silently
 function flyFail(msg) { const t = document.getElementById("loadtxt"); if (t && document.getElementById("loader")) t.textContent = "Error: " + msg; }
 addEventListener("error", e => flyFail(e.message || (e.target && e.target.src ? "could not load " + e.target.src : "unknown error")), true);
 addEventListener("unhandledrejection", e => flyFail(e.reason && e.reason.message ? e.reason.message : String(e.reason)));
@@ -298,12 +289,10 @@ import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-// ---------- loading ----------
 const meta = await fetch("meta.json").then(r => r.json());
 const totalBytes = Object.values(meta.files).reduce((a, b) => a + b, 0);
 let loadedBytes = 0;
 async function load(name, T) {
-  // data files are gzip streams stored as base64 text (artifact hosting serves text, not raw binary)
   const r = await fetch(name.replace(".bin", ".b64.txt"));
   if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   const txt = await r.text();
@@ -331,19 +320,17 @@ const GROUP = new Uint8Array(N), SUPER = new Uint8Array(N), NT = new Uint8Array(
 for (let i = 0; i < N; i++) { SUPER[i] = SMALL[i * 4]; NT[i] = SMALL[i * 4 + 1]; SIDE[i] = SMALL[i * 4 + 2]; GROUP[i] = SMALL[i * 4 + 3]; }
 $("loadtxt").textContent = "Starting the simulation…";
 
-// ---------- worker ----------
 const worker = new Worker(URL.createObjectURL(new Blob([$("worker-src").textContent], { type: "text/javascript" })));
 worker.postMessage({ type: "init", N, indptr, indices, w: wts, al: meta.al });
 
-// ---------- labels ----------
 const GROUP_KEYS = meta.groups.map(g => g.key);
 const GCOL = GROUP_KEYS.map(k => new THREE.Color(css("--g-" + k)));
-const SUPER_RU = { sensory: "sensory", sensory_ascending: "sensory ascending", central: "central", motor: "motor",
+const CLASS_LABEL = { sensory: "sensory", sensory_ascending: "sensory ascending", central: "central", motor: "motor",
   descending: "descending", ascending: "ascending", optic: "optic lobe", visual_projection: "visual projection",
   visual_centrifugal: "visual centrifugal", endocrine: "endocrine" };
-const NT_RU = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
+const NT_LABEL = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
   dopamine: "dopamine", serotonin: "serotonin", octopamine: "octopamine" };
-const SIDE_RU = ["—", "left hemisphere", "right hemisphere", "midline"];
+const SIDE_LABEL = ["—", "left hemisphere", "right hemisphere", "midline"];
 const SENSE_NOTE = {
   sugar: "taste receptors on the proboscis", bitter: "taste receptors on the proboscis", fruit: "olfactory neurons DM1, DM4",
   co2: "antennal V glomerulus neurons", looming: "approaching-object detectors", touch: "bristles on the head",
@@ -352,7 +339,6 @@ const DANGER = new Set(["co2", "looming", "heat"]);
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const typeName = i => meta.types[TYPE[i]] || "untyped";
 
-// ---------- scene ----------
 const canvas = $("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -362,7 +348,6 @@ const camera = new THREE.PerspectiveCamera(38, 1, 1, 20000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 
-// all neurons as points
 const actArr = new Float32Array(N), hopArr = new Float32Array(N).fill(255), grpArr = new Float32Array(N);
 for (let i = 0; i < N; i++) grpArr[i] = GROUP[i];
 const pgeo = new THREE.BufferGeometry();
@@ -397,7 +382,7 @@ const pmat = new THREE.ShaderMaterial({
 const points = new THREE.Points(pgeo, pmat);
 scene.add(points);
 
-// key neurons as 3D shapes: one merged geometry, activity from a small float texture
+// key neurons: one merged mesh, activity comes from a small texture
 const K = meta.mesh.keys.length;
 const kidOf = new Int32Array(N).fill(-1); meta.mesh.keys.forEach((n, k) => kidOf[n] = k);
 let vTot = 0, fTot = 0; meta.mesh.vcount.forEach(c => vTot += c); meta.mesh.fcount.forEach(c => fTot += c);
@@ -419,7 +404,7 @@ mgeo.setAttribute("grp", new THREE.BufferAttribute(mgrp, 1));
 mgeo.setIndex(new THREE.BufferAttribute(midx, 1));
 mgeo.computeVertexNormals();
 const texData = new Float32Array(K * 4);
-for (let k = 0; k < K; k++) texData[k * 4 + 1] = 255;  // hop distance: unreached
+for (let k = 0; k < K; k++) texData[k * 4 + 1] = 255;
 const actTex = new THREE.DataTexture(texData, K, 1, THREE.RGBAFormat, THREE.FloatType);
 actTex.needsUpdate = true;
 const mmat = new THREE.ShaderMaterial({
@@ -445,7 +430,6 @@ const mmat = new THREE.ShaderMaterial({
 const shapes = new THREE.Mesh(mgeo, mmat);
 scene.add(shapes);
 
-// selection marker
 const selGeo = new THREE.BufferGeometry(); selGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
 const selMark = new THREE.Points(selGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 16, sizeAttenuation: false, transparent: true, opacity: 0.9,
   map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
@@ -465,8 +449,7 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 
-// ---------- UI state ----------
-let viewMode = 0, holdMode = false, gainMul = 1, simStep = 0, lastTickStep = 0, running = true;
+let viewMode = 0, holdMode = false, gainMul = 1, simStep = 0, running = true;
 const activeSenses = new Set();
 const custom = new Map();  // key -> {idx, label}
 const silencedTypes = new Set();
@@ -538,7 +521,6 @@ $("reset").onclick = () => {
 };
 $("mobileToggle").onclick = () => { const o = $("right").classList.toggle("open"); $("mobileToggle").setAttribute("aria-expanded", String(o)); };
 
-// groups panel
 const groupSize = new Uint32Array(GROUP_KEYS.length); for (let i = 0; i < N; i++) groupSize[GROUP[i]]++;
 const groupRows = meta.groups.map((g, gi) => {
   const d = document.createElement("div"); d.className = "grp";
@@ -548,9 +530,8 @@ const groupRows = meta.groups.map((g, gi) => {
   return { n: d.querySelector(".n"), bar: d.querySelector(".bar span"), peak: 30 };
 });
 
-// ---------- simulation stream ----------
-const recent = [];           // [{step, spikes}] inside the 20 ms window
-const WIN = 200;             // steps = 20 ms
+const recent = [];
+const WIN = 200;  // steps, 20 ms
 const isGF = new Uint8Array(N), isMN = new Uint8Array(N); meta.gf.forEach(i => isGF[i] = 1); meta.mn9.forEach(i => isMN[i] = 1);
 let pendingSpikes = [], lagInfo = { done: 1, want: 1 };
 worker.onmessage = ({ data: m }) => {
@@ -559,7 +540,7 @@ worker.onmessage = ({ data: m }) => {
     simStep = m.step; lagInfo = { done: m.done, want: m.want };
     pendingSpikes.push(m.spikes); recent.push({ step: m.step, from: m.step - m.done, spikes: m.spikes });
   } else if (m.type === "ended") {
-    if (m.keys === "all") return;  // reset already cleared the UI
+    if (m.keys === "all") { recent.length = 0; pendingSpikes = []; simStep = 0; return; }  // drop ticks sent before the reset
     for (const k of m.keys) { activeSenses.delete(k); $("sense-" + k)?.setAttribute("aria-pressed", "false"); }
   } else if (m.type === "hops") {
     hopArr.set(m.d); hopAttr.needsUpdate = true;
@@ -580,7 +561,7 @@ function updatePanels() {
   }
   counts.forEach((c, gi) => { const r = groupRows[gi]; r.peak = Math.max(r.peak, c);
     r.n.textContent = c.toLocaleString("en"); r.bar.style.width = (c / r.peak * 100).toFixed(1) + "%"; });
-  const span = Math.max(1, recent.length ? simStep - recent[0].from : 0) * 0.1 / 1000;  // exact time covered by the window
+  const span = Math.max(1, recent.length ? simStep - recent[0].from : 0) * 0.1 / 1000;
   const hz = x => Math.round(x / span);
   $("gfv").textContent = `${hz(gfL)} / ${hz(gfR)} Hz`; $("mnv").textContent = `${hz(mnL)} / ${hz(mnR)} Hz`;
   const gfOn = hz(gfL) + hz(gfR) > 60, mnOn = hz(mnL) + hz(mnR) > 40;
@@ -594,7 +575,6 @@ function updatePanels() {
 }
 function countSpikes(n) { let c = 0; for (const r of recent) for (const i of r.spikes) if (i === n) c++; return c; }
 
-// ---------- hover + selection ----------
 const tip = $("tip"); let mouse = null, selected = -1;
 const v3 = new THREE.Vector3();
 function pick(x, y) {
@@ -621,7 +601,7 @@ canvas.addEventListener("pointerup", e => {
 });
 function describe(i) {
   const sc = meta.supers[SUPER[i]], nt = meta.nts[NT[i]];
-  return { title: typeName(i), group: meta.groups[GROUP[i]].label, sup: SUPER_RU[sc] || sc || "—", nt: NT_RU[nt] || nt || "—", side: SIDE_RU[SIDE[i]] };
+  return { title: typeName(i), group: meta.groups[GROUP[i]].label, sup: CLASS_LABEL[sc] || sc || "—", nt: NT_LABEL[nt] || nt || "—", side: SIDE_LABEL[SIDE[i]] };
 }
 function sameType(i) { const t = TYPE[i]; const out = []; if (!t) return [i]; for (let j = 0; j < N; j++) if (TYPE[j] === t) out.push(j); return out; }
 function select(i) {
@@ -649,7 +629,6 @@ function select(i) {
 }
 $("cardClose").onclick = () => { $("card").hidden = true; selMark.visible = false; selected = -1; };
 
-// ---------- render loop ----------
 let lastT = performance.now(), lastStepSeen = 0, panelT = 0;
 renderer.setAnimationLoop(now => {
   const realDt = Math.min(0.1, (now - lastT) / 1000); lastT = now;

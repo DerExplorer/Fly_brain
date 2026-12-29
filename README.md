@@ -1,59 +1,51 @@
-# Fly Brain — live connectome simulations in the browser
+# Fly Brain
 
-Two interactive 3D pages that simulate a whole fruit-fly nervous system, neuron by neuron, right in the browser,
-using the leaky integrate-and-fire model of [Shiu et al. 2024 (Nature)](https://www.nature.com/articles/s41586-024-07763-9)
-on real electron-microscopy connectomes.
+Live simulation of a whole fruit-fly nervous system in the browser. Every neuron is a leaky integrate-and-fire unit
+([Shiu et al. 2024](https://www.nature.com/articles/s41586-024-07763-9)), wired by real electron-microscopy connectomes.
 
-| Page | Connectome | Folder |
+**Demo:** https://derexplorer.github.io/Fly_brain/ (loads about 50 MB, best on a desktop)
+
+| Page | Connectome | Neurons |
 |---|---|---|
-| **Live Male Fly CNS** — brain + ventral nerve cord, ~165,000 neurons, 6.2 M connections | [MaleCNS v1.0](https://male-cns.janelia.org/) (Janelia / Cambridge / Google) | `malecns/live/` |
-| **Live Fly Brain** — female brain, ~139,000 neurons | [FlyWire v783](https://flywire.ai/) | `live/` |
+| [Male CNS](https://derexplorer.github.io/Fly_brain/malecns/live/index.html): brain and nerve cord | [MaleCNS v1.0](https://male-cns.janelia.org/) | ~165,000 |
+| [Female brain](https://derexplorer.github.io/Fly_brain/live/index.html) | [FlyWire v783](https://flywire.ai/) | ~139,000 |
+| [Taste recording](https://derexplorer.github.io/Fly_brain/fly_brain_3d.html): sugar and bitter, precomputed | FlyWire v783 | 139,000 simulated |
 
-**Online:** https://derexplorer.github.io/Fly_brain/
-
-## What the male page does
-
-- **Senses**: sugar, bitter, food odor (vinegar), CO₂, looming shadow, head touch, sound, heat, courtship drive (P1),
-  vision (flicker, moving object), female nearby (sight + foreleg pheromone taste).
-- **Brain-state slider**: reaction only → sleep → resting → walking → flying. States set spontaneous activity, sensory
-  background and how strongly the fly reacts (sleep: weaker; flight: vision ~2× more sensitive, no jumping/swallowing/song).
-- **Readouts**: escape command (giant fibre DNp01), jump motor neuron TTMn, swallowing MN9, song command pIP10, wing and leg motor neurons.
-- **Electrical synapses** of the escape circuit (GF → TTMn, GF → PSI), which the EM connectome cannot see, added from
-  experiments and drawn as yellow markers.
-- **Tissue shape** from a 270,000-synapse sample; anatomical front view (back up, no mirroring), nerve cord on/off.
+Pick a sense (sugar, vinegar, looming shadow, sound, female nearby...) and watch the signal travel to the motor neurons.
+On the male page a slider sets the brain state: reaction only, sleep, resting, walking, flying. Click a neuron to see
+its type, stimulate it or silence it.
 
 ## Run locally
-
-The pages load their data with `fetch`, so they need a small web server (double-clicking the HTML will not work):
 
 ```
 python -m http.server 8765
 ```
 
-then open http://localhost:8765/malecns/live/index.html (male CNS) or http://localhost:8765/live/index.html (female brain).
-On Windows, `Open Live Male Fly CNS.bat` / `Open Live Fly Brain.bat` do this in one click.
+Then open http://localhost:8765/. On Windows the two `.bat` files do the same.
 
 ## Rebuild the data
 
-Requires [uv](https://docs.astral.sh/uv/) and a sibling clone of [flypoke](https://github.com/vshapenko/flypoke)
-(`../flypoke`, used for the network loader and the reference simulator).
+Needs [uv](https://docs.astral.sh/uv/) and [flypoke](https://github.com/vshapenko/flypoke) cloned next to this folder.
+The exact commands are at the top of the scripts.
 
-- Male: `malecns/synapse_cloud.py` (tissue shape) and `malecns/build_male.py` download the MaleCNS tables (~1.1 GB),
-  skeletons and neuron meshes and write `malecns/live/*.b64.txt` + `meta.json`.
-- Female: `build_live.py` (FlyWire data via flypoke).
-- `malecns/calibrate.py` compares synapse counts between the two datasets; `malecns/validate.py` runs every brain state
-  and prints the background activity and the main responses.
+- Male: `malecns/download.py` (1.1 GB), `malecns/synapse_cloud.py`, `malecns/build_male.py`
+- Female: `build_live.py`
+- Taste recording: `build_viz.py`
 
-## Model notes and limits
+`malecns/calibrate.py` compares synapse counts of the two datasets, `malecns/validate.py` prints the responses in every brain state.
 
-The simulation is a hypothesis generator, not a quantitative brain. Additions on top of Shiu et al.: synaptic weight
-calibrated to MaleCNS synapse counts, spike-frequency adaptation, realistic transmitter rules (unknown transmitters silent,
-antennal-lobe local neurons inhibitory), state-dependent thresholds, symmetry repair of the right MN9, four electrical
-synapses. Not modelled: neuromodulators, learning/plasticity, neuron morphology (point neurons), graded-potential neurons, the body.
+## Differences from the original model
 
-## Data and licences
+- synaptic weight scaled down for MaleCNS, which reports more synapses per connection
+- spike-frequency adaptation
+- neurons with an unknown transmitter are silent, antennal-lobe local neurons inhibit (can be switched off)
+- brain states: spontaneous firing, sensory background and shifted thresholds
+- giant-fibre electrical synapses, which are not visible in EM, added from the literature
+- the partly traced right MN9 gets the inputs of the left one
 
-- MaleCNS v1.0 connectome: CC-BY, © HHMI Janelia FlyEM and collaborators.
-- FlyWire v783 connectome and annotations (Dorkenwald et al. 2024; Schlegel et al. 2024): CC-BY.
-- Model: Shiu et al. 2024, *A Drosophila computational brain model reveals sensorimotor processing*, Nature 634:210–219.
-- three.js (MIT) is loaded from jsDelivr.
+There are no neuromodulators, plasticity, neuron morphology or body, so treat it as a toy for exploring the wiring,
+not as a quantitative model.
+
+## Data
+
+MaleCNS v1.0 (HHMI Janelia FlyEM and collaborators) and FlyWire v783 (Dorkenwald et al. 2024, Schlegel et al. 2024), both CC-BY.

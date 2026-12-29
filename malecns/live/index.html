@@ -8,8 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: full-bleed 3D scene; instrument panels float over it — senses left, brain regions right, transport bottom.
-   Deliberately single dark look: a microscope / electrophysiology console. */
 :root {
   color-scheme: dark;
   --bg: #070a10;
@@ -24,7 +22,6 @@
   --font-display: "Unbounded", "Onest", system-ui, sans-serif;
   --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-data: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  /* brain region colours (also used in the 3D scene) */
   --g-sensory: #7ee0a1; --g-al: #f2c94c; --g-mb: #ff8fb1; --g-lh: #ffab6e; --g-cx: #a597ff;
   --g-visual: #5cc8ff; --g-descending: #45e0cf; --g-motor: #ff5e57; --g-central: #c3cde0;
   --g-ascending: #c6e86a; --g-vnc: #7f9dff;
@@ -43,7 +40,6 @@ button { cursor: pointer; }
 .eyebrow { font: 600 11px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 
-/* left: senses */
 #left { left: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 318px; max-height: calc(100% - 120px);
   overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; text-wrap: balance; }
@@ -75,7 +71,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .ticks span:first-child { text-align: left; } .ticks span:last-child { text-align: right; }
 #stateNote { min-height: 2.6em; }
 
-/* right: regions */
 #right { right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); width: 300px; max-height: calc(100% - 120px);
   overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .clock { display: flex; justify-content: space-between; align-items: baseline; }
@@ -99,7 +94,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .hops div { display: flex; gap: 8px; align-items: center; }
 .hops i { width: 9px; height: 9px; border-radius: 50%; }
 
-/* bottom: transport */
 #transport { left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 8px 10px; display: flex; gap: 10px; align-items: center; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
 #transport .btn { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; font-size: 13px; }
@@ -107,7 +101,6 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 .slow { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
 #lag { color: var(--danger); font-size: 12px; }
 
-/* selected neuron card */
 #card { left: 50%; transform: translateX(-50%); top: calc(16px + env(safe-area-inset-top, 0px)); width: 340px; max-width: calc(100% - 32px); padding: 14px; display: grid; gap: 8px; }
 #card h2 { margin: 0; font: 600 15px/1.3 var(--font-body); }
 #card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12.5px; }
@@ -216,11 +209,11 @@ h1 { font: 500 17px/1.25 var(--font-display); margin: 0; letter-spacing: .01em; 
 <div id="tip" hidden></div>
 
 <script type="text/js-worker" id="worker-src">
-// LIF network of Shiu et al. 2024 (Nature), same constants and integration as flypoke,
-// plus optional spike-frequency adaptation in antennal-lobe neurons.
+// LIF network of Shiu et al. 2024 (Nature) with spike-frequency adaptation
 const dt = 0.1, vRest = -52, vTh = -45, dm = Math.exp(-dt / 20), ds = Math.exp(-dt / 5), gain = 1 - dm;
 const refrSteps = 22, delaySteps = 18; let wSyn = 0.275, dA = 8, da = Math.exp(-dt / 300);
-let spontP = 0, dAall = 0, thrS, noAd, gaps = [], gapOn = true, gapHits = []; let excl, fac, N, indptr, indices, W, v, g, a, refr, inAct, act, nxt, nAct, ring, step, inAL, silenced, isStim;
+let spontP = 0, dAall = 0, thrS, noAd, gaps = [], gapOn = true, gapHits = [];
+let excl, fac, N, indptr, indices, W, v, g, a, refr, inAct, act, nxt, nAct, ring, step, inAL, silenced, isStim;
 let adapt = true, running = true, speed = 20, owed = 0, last = performance.now();
 const stims = new Map(); // key -> {idx, p, until}
 let stimIdx = new Int32Array(0), stimP = new Float32Array(0);
@@ -252,7 +245,7 @@ function stepOnce(out, outSp) {
     else nxt[m++] = i;
   }
   const t = act; act = nxt; nxt = t; nAct = m;
-  // electrical synapses: a presynaptic spike lifts the partner at once (no 1.8 ms chemical delay)
+  // electrical synapses act at once, without the 1.8 ms delay
   if (gapOn) for (let k = 0; k < gaps.length; k++) { const gp = gaps[k];
     if (refr[gp.pre] === step + refrSteps && !silenced[gp.pre] && !excl[gp.post]) {
       v[gp.post] += gp.pulse; if (!inAct[gp.post]) { inAct[gp.post] = 1; act[nAct++] = gp.post; } gapHits.push(k); } }
@@ -318,7 +311,6 @@ onmessage = ({ data: m }) => {
 </script>
 
 <script>
-// show any failure on the loading screen instead of hanging silently
 function flyFail(msg) { const t = document.getElementById("loadtxt"); if (t && document.getElementById("loader")) t.textContent = "Error: " + msg; }
 addEventListener("error", e => flyFail(e.message || (e.target && e.target.src ? "could not load " + e.target.src : "unknown error")), true);
 addEventListener("unhandledrejection", e => flyFail(e.reason && e.reason.message ? e.reason.message : String(e.reason)));
@@ -330,12 +322,10 @@ import { TrackballControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/ex
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-// ---------- loading ----------
 const meta = await fetch("meta.json").then(r => r.json());
 const totalBytes = Object.values(meta.files).reduce((a, b) => a + b, 0);
 let loadedBytes = 0;
 async function load(name, T) {
-  // data files are gzip streams stored as base64 text (artifact hosting serves text, not raw binary)
   const r = await fetch(name.replace(".bin", ".b64.txt"));
   if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
   const txt = await r.text();
@@ -367,31 +357,28 @@ const GROUP = new Uint8Array(N), SUPER = new Uint8Array(N), NT = new Uint8Array(
 for (let i = 0; i < N; i++) { SUPER[i] = SMALL[i * 5]; NT[i] = SMALL[i * 5 + 1]; SIDE[i] = SMALL[i * 5 + 2]; GROUP[i] = SMALL[i * 5 + 3]; DIMO[i] = SMALL[i * 5 + 4]; }
 $("loadtxt").textContent = "Starting the simulation…";
 
-// ---------- worker ----------
 const worker = new Worker(URL.createObjectURL(new Blob([$("worker-src").textContent], { type: "text/javascript" })));
 worker.postMessage({ type: "init", N, indptr, indices, w: wts, al: meta.al, wsyn: meta.wsyn, dA: meta.dA, dAall: meta.dAall, noAdapt: meta.noAdapt, tauA: meta.tauA, gaps: (meta.gaps || []).map(g => ({ pre: g.pre, post: g.post, pulse: g.pulse })) });
 
-// ---------- labels ----------
 const GROUP_KEYS = meta.groups.map(g => g.key);
 const GCOL = GROUP_KEYS.map(k => new THREE.Color(css("--g-" + k)));
-const SUPER_RU = { cb_intrinsic: "central brain", ol_intrinsic: "optic lobe", vnc_intrinsic: "nerve cord interneuron",
+const CLASS_LABEL = { cb_intrinsic: "central brain", ol_intrinsic: "optic lobe", vnc_intrinsic: "nerve cord interneuron",
   cb_sensory: "sensory (head)", vnc_sensory: "sensory (body)", ol_sensory: "photoreceptor", sensory_ascending: "sensory ascending",
   descending_neuron: "descending", ascending_neuron: "ascending", cb_motor: "motor (head)", vnc_motor: "motor (body)",
   vnc_efferent: "efferent (body)", visual_projection: "visual projection", visual_centrifugal: "visual centrifugal" };
-const NT_RU = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
+const NT_LABEL = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
   dopamine: "dopamine", serotonin: "serotonin", octopamine: "octopamine", histamine: "histamine (inhibitory)" };
-const SIDE_RU = ["—", "left side", "right side", "midline"];
+const SIDE_LABEL = ["—", "left side", "right side", "midline"];
 const SENSE_NOTE = {
-  sugar: "taste receptors on the proboscis", bitter: "taste receptors on the proboscis", fruit: "olfactory neurons DM1, DM4",
+  sugar: "taste receptors on the proboscis", bitter: "taste receptors on the proboscis", fruit: "6 olfactory glomeruli, like real vinegar",
   co2: "antennal V glomerulus neurons", looming: "approaching-object detectors", touch: "bristles on the head",
-  sound: "Johnston's organ in the antenna", heat: "antennal thermosensors", courtship: "male-specific P1 neurons" };
-SENSE_NOTE.fruit = "6 olfactory glomeruli, like real vinegar";
+  sound: "Johnston's organ in the antenna", heat: "antennal thermosensors", courtship: "male-specific P1 neurons",
+  flicker: "lamina neurons L1-L3 of both eyes", object: "motion + small-object detectors",
+  female: "female-tracking vision + foreleg pheromone taste" };
 const DANGER = new Set(["co2", "looming", "heat"]), MALE = new Set(["courtship", "female"]);
-Object.assign(SENSE_NOTE, { flicker: "lamina neurons L1-L3 of both eyes", object: "motion + small-object detectors", female: "female-tracking vision + foreleg pheromone taste" });
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const typeName = i => meta.types[TYPE[i]] || "untyped";
 
-// ---------- scene ----------
 const canvas = $("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -402,7 +389,6 @@ const controls = new TrackballControls(camera, canvas);
 controls.rotateSpeed = 2.2; controls.zoomSpeed = 1.1; controls.panSpeed = 0.6;
 controls.dynamicDampingFactor = 0.15;
 
-// all neurons as points
 const actArr = new Float32Array(N), hopArr = new Float32Array(N).fill(255), grpArr = new Float32Array(N);
 for (let i = 0; i < N; i++) grpArr[i] = GROUP[i];
 const pgeo = new THREE.BufferGeometry();
@@ -476,7 +462,7 @@ const neuropil = new THREE.Points(npGeo, new THREE.ShaderMaterial({
       gl_FragColor = vec4(0.42, 0.52, 0.72, 0.16 * vA * (1.0 - 2.0 * r)); }`,
 }));
 scene.add(neuropil);
-// electrical synapses: a yellow diamond at the contact, dashed yellow bridges to both partners' cell bodies
+// electrical synapses
 const GAP_COL = new THREE.Color("#ffd23f");
 const gapFlash = new Float32Array((meta.gaps || []).length);
 const gapTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
@@ -487,7 +473,7 @@ const gapTex = (() => { const c = document.createElement("canvas"); c.width = c.
   return new THREE.CanvasTexture(c); })();
 const gapGroup = new THREE.Group(); scene.add(gapGroup);
 const gapViz = (meta.gaps || []).map(gp => {
-  const pos = new THREE.Vector3(gp.pos[0], -gp.pos[1], -gp.pos[2]);  // the same 180-degree turn as the neurons
+  const pos = new THREE.Vector3(gp.pos[0], -gp.pos[1], -gp.pos[2]);
   const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: gapTex, transparent: true, depthTest: false, sizeAttenuation: false, opacity: 0.35 }));
   mk.position.copy(pos); mk.scale.set(0.018, 0.018, 1); mk.renderOrder = 10; gapGroup.add(mk);
   const soma = i => new THREE.Vector3(POS[3 * i], POS[3 * i + 1], POS[3 * i + 2]);
@@ -505,7 +491,7 @@ function pickGap(x, y) {
   return best;
 }
 
-// key neurons as 3D shapes: one merged geometry, activity from a small float texture
+// key neurons: one merged mesh, activity comes from a small texture
 const K = meta.mesh.keys.length;
 const kidOf = new Int32Array(N).fill(-1); meta.mesh.keys.forEach((n, k) => kidOf[n] = k);
 let vTot = 0, fTot = 0; meta.mesh.vcount.forEach(c => vTot += c); meta.mesh.fcount.forEach(c => fTot += c);
@@ -527,7 +513,7 @@ mgeo.setAttribute("grp", new THREE.BufferAttribute(mgrp, 1));
 mgeo.setIndex(new THREE.BufferAttribute(midx, 1));
 mgeo.computeVertexNormals();
 const texData = new Float32Array(K * 4);
-for (let k = 0; k < K; k++) texData[k * 4 + 1] = 255;  // hop distance: unreached
+for (let k = 0; k < K; k++) texData[k * 4 + 1] = 255;
 const actTex = new THREE.DataTexture(texData, K, 1, THREE.RGBAFormat, THREE.FloatType);
 actTex.needsUpdate = true;
 const mmat = new THREE.ShaderMaterial({
@@ -554,7 +540,6 @@ const mmat = new THREE.ShaderMaterial({
 const shapes = new THREE.Mesh(mgeo, mmat);
 scene.add(shapes);
 
-// selection marker
 const selGeo = new THREE.BufferGeometry(); selGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3));
 const selMark = new THREE.Points(selGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 16, sizeAttenuation: false, transparent: true, opacity: 0.9,
   map: (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
@@ -564,11 +549,11 @@ selMark.visible = false; scene.add(selMark);
 
 pgeo.computeBoundingSphere();
 const R = pgeo.boundingSphere.radius;
-const clipU = { value: 1e9 };  // nerve-cord switch: everything behind this x (the neck) is hidden
+const clipU = { value: 1e9 };  // x beyond which the nerve cord is hidden
 const C0 = new THREE.Vector3();
 let box = [0, 0, 0, 0];
 function measureBox() {
-  // bulk of the visible neurons (1st-99th percentile), ignoring a few sensory cells out in the limbs
+  // 1st-99th percentile: a few sensory cells sit far out in the limbs
   const xs = [], ys = [];
   for (let i = 0; i < POS.length; i += 21) if (POS[i] <= clipU.value) { xs.push(POS[i]); ys.push(POS[i + 1]); }
   xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
@@ -577,12 +562,11 @@ function measureBox() {
   C0.set((box[0] + box[1]) / 2, (box[2] + box[3]) / 2, 0);
 }
 
-const DORSAL = -1;  // after the page's 180-degree turn the fly's back points along -z: keep the back up
+const DORSAL = -1;  // back is -z
 function frame() {
   measureBox();
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const asp = camera.aspect > 0 ? camera.aspect : 16 / 9;  // aspect is NaN while the page is hidden (zero height)
-  // front view from slightly above: optic lobes left and right, the nerve cord trailing back behind the brain
+  const asp = camera.aspect > 0 ? camera.aspect : 16 / 9;  // NaN while the page is hidden
   const d = Math.max((box[3] - box[2]) / 2 / (t * asp), (box[1] - box[0]) * 0.3 / t) * 1.9;
   controls.target.copy(C0);
   camera.up.set(0, 0, DORSAL);
@@ -597,13 +581,10 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 frame();
-// the page may load hidden (zero height): frame again once it has a real size, unless the user already moved the view
 let userMoved = false; controls.addEventListener("start", () => userMoved = true);
 addEventListener("resize", () => { if (!userMoved && innerHeight > 0) frame(); });
-window.flyView = { camera, controls, C0, scene, points, halo, shapes, uniforms, renderer };
 
-// ---------- UI state ----------
-let viewMode = 0, holdMode = false, gainMul = 1, simStep = 0, lastTickStep = 0, running = true;
+let viewMode = 0, holdMode = false, gainMul = 1, simStep = 0, running = true;
 const activeSenses = new Set();
 const custom = new Map();  // key -> {idx, label}
 const silencedTypes = new Set();
@@ -641,8 +622,6 @@ function applyState(k) {
   for (const [sk, streams] of Object.entries(meta.states)) streams.forEach((_, j) => worker.postMessage({ type: "stim", key: `state:${sk}:${j}`, on: false }));
   meta.states[k].forEach((st, j) => worker.postMessage({ type: "stim", key: `state:${k}:${j}`, on: true, idx: st.idx, rate: st.rate, ms: 0 }));
   worker.postMessage({ type: "spont", hz: meta.spont[k] || 0 });
-  // threshold shifts: sleep makes every neuron harder to excite, walking/flight raise visual gain,
-  // flight gates actions the fly cannot do in the air (jump, swallow, sing)
   const thr = new Float32Array(N), m = meta.stateThr?.[k] || {}, vis = meta.groups.findIndex(gr => gr.key === "visual");
   if (m.all) thr.fill(m.all);
   if (m.visual) for (let i = 0; i < N; i++) if (GROUP[i] === vis) thr[i] += m.visual;
@@ -650,6 +629,7 @@ function applyState(k) {
   worker.postMessage({ type: "thr", thr }, [thr.buffer]);
   $("gainRow").hidden = k !== "reaction";
   fstate = k; $("stateRange").value = STATE_KEYS.indexOf(k); $("stateNote").textContent = STATE_NOTE[k];
+  if (holdMode) for (const key of activeSenses) sendStim(key, meta.senses[key].idx, meta.senses[key].rate);
 }
 $("stateRange").oninput = e => applyState(STATE_KEYS[+e.target.value]);
 $("stateNote").textContent = STATE_NOTE.reaction;
@@ -672,7 +652,7 @@ $("vnc").onchange = e => {
 $("strict").onchange = e => worker.postMessage({ type: "strict", on: e.target.checked, zero: meta.strict.zero, neg: meta.strict.neg });
 $("adapt").onchange = e => worker.postMessage({ type: "adapt", on: e.target.checked });
 $("neuropil").onchange = e => neuropil.visible = e.target.checked;
-$("gapsOn").onchange = e => { gapGroup.visible = e.target.checked; };  // display only: the synapses keep working
+$("gapsOn").onchange = e => { gapGroup.visible = e.target.checked; };
 $("shapes").onchange = e => shapes.visible = e.target.checked;
 $("view-act").onclick = () => setView(0);
 $("view-hops").onclick = () => setView(1);
@@ -708,13 +688,13 @@ $("play").onclick = () => { running = !running; worker.postMessage({ type: "run"
   $("play").textContent = running ? "❚❚" : "▶"; $("play").setAttribute("aria-label", running ? "Pause" : "Resume"); };
 $("resetView").onclick = () => frame();
 $("reset").onclick = () => {
-  worker.postMessage({ type: "reset" }); actArr.fill(0); simStep = 0; recent.length = 0; applyState(fstate);
+  worker.postMessage({ type: "reset" }); actArr.fill(0); simStep = 0; recent.length = 0;
   for (const k of activeSenses) $("sense-" + k)?.setAttribute("aria-pressed", "false");
   activeSenses.clear(); custom.clear(); $("cardStim").setAttribute("aria-pressed", "false");
+  applyState(fstate);
 };
 $("mobileToggle").onclick = () => { const o = $("right").classList.toggle("open"); $("mobileToggle").setAttribute("aria-expanded", String(o)); };
 
-// groups panel
 const groupSize = new Uint32Array(GROUP_KEYS.length); for (let i = 0; i < N; i++) groupSize[GROUP[i]]++;
 const groupRows = meta.groups.map((g, gi) => {
   const d = document.createElement("div"); d.className = "grp";
@@ -724,11 +704,10 @@ const groupRows = meta.groups.map((g, gi) => {
   return { n: d.querySelector(".n"), bar: d.querySelector(".bar span"), peak: 30 };
 });
 
-// ---------- simulation stream ----------
-const recent = [];           // [{step, spikes}] inside the 20 ms window
-const WIN = 1000;            // steps = 100 ms (readouts); region counts use the last 20 ms
+const recent = [];
+const WIN = 1000;  // steps: 100 ms for the readouts, regions use the last 20 ms
 const mark20 = new Uint32Array(N);
-// usual background level per state (states5.py), added to each readout's threshold
+// background level per state, added to the readout thresholds
 const READ_BASE = { rest: { mn9: 12, wingmn: 22, legmn: 40, gf: 8 }, walk: { mn9: 25, wingmn: 30, legmn: 50, gf: 10 }, flight: { wingmn: 30, legmn: 45, gf: 12 } };
 const READOUTS = [
   { key: "gf", label: "Escape command DNp01 (giant fiber)", on: "Escape command sent", th: 60, cls: "" },
@@ -738,7 +717,7 @@ const READOUTS = [
   { key: "wingmn", label: "Wing motor neurons", on: "Wing muscles are active", th: 3, cls: "song", count: true },
   { key: "legmn", label: "Leg motor neurons", on: "Leg muscles are active", th: 5, cls: "eat", count: true },
 ];
-const roOf = new Map();  // neuron -> readouts it belongs to (TTMn is also a wing motor neuron)
+const roOf = new Map();  // TTMn is also a wing motor neuron, so one neuron can feed several readouts
 READOUTS.forEach((r, k) => {
   r.idx = meta.read[r.key] || []; r.idx.forEach(i => { if (!roOf.has(i)) roOf.set(i, []); roOf.get(i).push(k); });
   const d = document.createElement("div"); d.className = "readout " + r.cls;
@@ -753,7 +732,7 @@ worker.onmessage = ({ data: m }) => {
     if (m.gh && m.gh.length) for (const k of m.gh) gapFlash[k] = 1;
     pendingSpikes.push(m.spikes); if (m.spont.length) pendingSpont.push(m.spont); recent.push({ step: m.step, from: m.step - m.done, spikes: m.spikes });
   } else if (m.type === "ended") {
-    if (m.keys === "all") return;  // reset already cleared the UI
+    if (m.keys === "all") { recent.length = 0; pendingSpikes = []; pendingSpont = []; simStep = 0; return; }  // drop ticks sent before the reset
     for (const k of m.keys) { activeSenses.delete(k); $("sense-" + k)?.setAttribute("aria-pressed", "false"); }
   } else if (m.type === "hops") {
     hopArr.set(m.d); hopAttr.needsUpdate = true;
@@ -776,7 +755,7 @@ function updatePanels() {
   } }
   counts.forEach((c, gi) => { const r = groupRows[gi]; r.peak = Math.max(r.peak, c);
     r.n.textContent = c.toLocaleString("en"); r.bar.style.width = (c / r.peak * 100).toFixed(1) + "%"; });
-  const span = Math.max(1, recent.length ? simStep - recent[0].from : 0) * 0.1 / 1000;  // exact time covered by the window
+  const span = Math.max(1, recent.length ? simStep - recent[0].from : 0) * 0.1 / 1000;
   const hz = x => Math.round(x / span);
   READOUTS.forEach((r, k) => {
     let on;
@@ -792,7 +771,6 @@ function updatePanels() {
 }
 function countSpikes(n) { let c = 0; for (const r of recent) for (const i of r.spikes) if (i === n) c++; return c; }
 
-// ---------- hover + selection ----------
 const tip = $("tip"); let mouse = null, selected = -1;
 const v3 = new THREE.Vector3();
 function pick(x, y) {
@@ -820,7 +798,7 @@ canvas.addEventListener("pointerup", e => {
 });
 function describe(i) {
   const sc = meta.supers[SUPER[i]], nt = meta.nts[NT[i]];
-  return { title: typeName(i), group: meta.groups[GROUP[i]].label, sup: SUPER_RU[sc] || sc || "—", nt: NT_RU[nt] || nt || "—", side: SIDE_RU[SIDE[i]] };
+  return { title: typeName(i), group: meta.groups[GROUP[i]].label, sup: CLASS_LABEL[sc] || sc || "—", nt: NT_LABEL[nt] || nt || "—", side: SIDE_LABEL[SIDE[i]] };
 }
 function sameType(i) { const t = TYPE[i]; const out = []; if (!t) return [i]; for (let j = 0; j < N; j++) if (TYPE[j] === t) out.push(j); return out; }
 function select(i) {
@@ -848,7 +826,6 @@ function select(i) {
 }
 $("cardClose").onclick = () => { $("card").hidden = true; selMark.visible = false; selected = -1; };
 
-// ---------- render loop ----------
 let lastT = performance.now(), lastStepSeen = 0, panelT = 0;
 renderer.setAnimationLoop(now => {
   const realDt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -856,7 +833,7 @@ renderer.setAnimationLoop(now => {
   const decay = Math.max(Math.exp(-simDt / 6), Math.exp(-realDt / 0.22));
   for (let i = 0; i < N; i++) if (actArr[i] > 0.003) actArr[i] *= decay; else actArr[i] = 0;
   for (const s of pendingSpikes) for (const i of s) actArr[i] = stateIn[i] ? Math.max(actArr[i], 0.25) : 1;
-  for (const s of pendingSpont) for (const i of s) actArr[i] = Math.max(actArr[i] * 0.3, 0.3);  // spontaneous firing: a dim flicker
+  for (const s of pendingSpont) for (const i of s) actArr[i] = Math.max(actArr[i] * 0.3, 0.3);
   pendingSpont = [];
   pendingSpikes = [];
   actAttr.needsUpdate = true;
@@ -865,12 +842,12 @@ renderer.setAnimationLoop(now => {
   gapViz.forEach((g, k) => { const f = gapFlash[k]; const vis = g.pos.x <= uniforms.uClipX.value;
     g.mk.visible = g.ln.visible = vis;
     g.mk.material.opacity = 0.35 + 0.5 * f; const sc = 0.018 * (1 + 0.5 * f); g.mk.scale.set(sc, sc, 1);
-    g.ln.material.opacity = 0.1 + 0.35 * f; if (f > 0.05) g.ln.material.dashOffset -= realDt * 40;  // dashes run from the escape neuron to its partner
+    g.ln.material.opacity = 0.1 + 0.35 * f; if (f > 0.05) g.ln.material.dashOffset -= realDt * 40;
     gapFlash[k] *= decay; });
   if (now - panelT > 120) { panelT = now; updatePanels();
     if (mouse) { const gk = pickGap(mouse[0], mouse[1]); const i = gk >= 0 ? -1 : pick(mouse[0], mouse[1]);
       if (gk >= 0) { const gp = meta.gaps[gk];
-        tip.innerHTML = `<b style="color:#ffd23f">${gp.label}</b><div class="m">${typeName(gp.pre)} → ${typeName(gp.post)} · ${SIDE_RU[SIDE[gp.pre]]} · surfaces ${gp.gap_um} µm apart. Electrical synapses are invisible in the EM connectome; this one is added from experiments.</div>`;
+        tip.innerHTML = `<b style="color:#ffd23f">${gp.label}</b><div class="m">${typeName(gp.pre)} → ${typeName(gp.post)} · ${SIDE_LABEL[SIDE[gp.pre]]} · surfaces ${gp.gap_um} µm apart. Electrical synapses are invisible in the EM connectome; this one is added from experiments.</div>`;
         tip.hidden = false; tip.style.left = Math.min(mouse[0] + 14, innerWidth - 270) + "px"; tip.style.top = (mouse[1] + 14) + "px"; }
       else if (i < 0) tip.hidden = true;
       else { const d = describe(i); tip.innerHTML = `<b>${d.title}</b><div class="m">${d.group} · ${d.side}</div>`;

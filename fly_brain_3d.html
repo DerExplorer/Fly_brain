@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мозг мухи в 3D</title>
+<title>Fly Brain in 3D</title>
 <style>
   :root {
     --bg: #07090d; --panel: rgba(16,20,28,.86); --line: rgba(255,255,255,.09);
@@ -50,46 +50,46 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="loading">Загрузка нейронов…</div>
+<div id="loading">Loading neurons…</div>
 
 <div class="panel" id="top">
-  <h1>Мозг мухи: вкус → глотание</h1>
-  <p class="sub">Симуляция по коннектому FlyWire (139 тыс. нейронов). Показаны вкусовые нейроны и самые активные нейроны на пути к мышцам хоботка.</p>
+  <h1>Fly brain: taste → swallowing</h1>
+  <p class="sub">Simulated on the FlyWire connectome (139,000 neurons). Shown: taste neurons and the most active neurons downstream of them.</p>
   <div class="seg" id="conds">
-    <button data-c="sugar" class="on">Сахар</button>
-    <button data-c="bitter">Горечь</button>
-    <button data-c="sugar_bitter">Сахар + горечь</button>
+    <button data-c="sugar" class="on">Sugar</button>
+    <button data-c="bitter">Bitter</button>
+    <button data-c="sugar_bitter">Sugar + bitter</button>
   </div>
   <div class="row">
-    <button class="btn play" id="play" title="Пуск / пауза">❚❚</button>
+    <button class="btn play" id="play" title="Play / pause">❚❚</button>
     <input type="range" id="time" min="0" max="49" value="0" step="1">
-    <span class="tlabel" id="tlabel">0 мс</span>
+    <span class="tlabel" id="tlabel">0 ms</span>
   </div>
   <div class="row">
-    <span class="tlabel" style="text-align:left;min-width:auto">Скорость</span>
+    <span class="tlabel" style="text-align:left;min-width:auto">Speed</span>
     <input type="range" id="speed" min="0.25" max="3" value="1" step="0.25">
   </div>
   <div class="stat">
-    <span>Нейрон глотания MN9, правый</span><b id="mnR">—</b>
+    <span>Swallowing neuron MN9, right</span><b id="mnR">—</b>
     <div class="bar"><i id="mnRb"></i></div>
-    <span>Нейрон глотания MN9, левый</span><b id="mnL">—</b>
+    <span>Swallowing neuron MN9, left</span><b id="mnL">—</b>
     <div class="bar"><i id="mnLb"></i></div>
-    <span>Активных нейронов на сцене</span><b id="nact">—</b>
+    <span>Active neurons shown</span><b id="nact">—</b>
   </div>
-  <label class="chk"><input type="checkbox" id="mean"> Показать среднюю активность за 1 с</label>
-  <label class="chk"><input type="checkbox" id="ghost" checked> Показывать неактивные нейроны</label>
-  <label class="chk"><input type="checkbox" id="cloud" checked> Контур мозга (точки всех нейронов)</label>
+  <label class="chk"><input type="checkbox" id="mean"> Show the 1 s average</label>
+  <label class="chk"><input type="checkbox" id="ghost" checked> Show inactive neurons</label>
+  <label class="chk"><input type="checkbox" id="cloud" checked> Brain outline (all neurons as points)</label>
 </div>
 
 <div class="panel" id="legend">
-  <div><span class="sw" style="background:var(--sugar)"></span>Вкусовые: сахар</div>
-  <div><span class="sw" style="background:var(--bitter)"></span>Вкусовые: горечь</div>
-  <div><span class="sw" style="background:var(--central)"></span>Центральные (промежуточные)</div>
-  <div><span class="sw" style="background:var(--descending)"></span>Нисходящие (в нервный тяж)</div>
-  <div><span class="sw" style="background:var(--motor)"></span>Моторные (хоботок, глотание)</div>
-  <div><span class="sw" style="background:var(--other)"></span>Прочие</div>
+  <div><span class="sw" style="background:var(--sugar)"></span>Taste: sugar</div>
+  <div><span class="sw" style="background:var(--bitter)"></span>Taste: bitter</div>
+  <div><span class="sw" style="background:var(--central)"></span>Central</div>
+  <div><span class="sw" style="background:var(--descending)"></span>Descending (to the nerve cord)</div>
+  <div><span class="sw" style="background:var(--motor)"></span>Motor (proboscis, swallowing)</div>
+  <div><span class="sw" style="background:var(--other)"></span>Other</div>
 </div>
-<div class="panel" id="hint">Вращение: левая кнопка мыши · сдвиг: правая · зум: колесо. Наведите на нейрон, чтобы увидеть его тип и частоту разрядов.</div>
+<div class="panel" id="hint">Left button rotates, right button pans, wheel zooms. Hover over a neuron to see its type.</div>
 <div id="tip"></div>
 
 <script type="importmap">
@@ -109,18 +109,17 @@ const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const ROLE = { sugar: css("--sugar"), bitter: css("--bitter"), motor: css("--motor"),
   descending: css("--descending"), central: css("--central"), other: css("--other") };
-const SUPER_RU = { sensory: "сенсорный", central: "центральный", motor: "моторный", descending: "нисходящий",
-  ascending: "восходящий", visual_projection: "зрительный", visual_centrifugal: "зрительный центробежный",
-  optic: "зрительная доля", endocrine: "эндокринный", sensory_ascending: "сенсорный восходящий" };
-const NT_RU = { acetylcholine: "ацетилхолин (возб.)", gaba: "ГАМК (тормоз.)", glutamate: "глутамат (тормоз.)",
-  dopamine: "дофамин", serotonin: "серотонин", octopamine: "октопамин" };
-const COND_RU = { sugar: "сахар", bitter: "горечь", sugar_bitter: "сахар + горечь" };
+const CLASS_LABEL = { sensory: "sensory", central: "central", motor: "motor", descending: "descending",
+  ascending: "ascending", visual_projection: "visual projection", visual_centrifugal: "visual centrifugal",
+  optic: "optic lobe", endocrine: "endocrine", sensory_ascending: "sensory ascending" };
+const NT_LABEL = { acetylcholine: "acetylcholine (excitatory)", gaba: "GABA (inhibitory)", glutamate: "glutamate (inhibitory)",
+  dopamine: "dopamine", serotonin: "serotonin", octopamine: "octopamine" };
+const COND_LABEL = { sugar: "sugar", bitter: "bitter", sugar_bitter: "sugar + bitter" };
 const MN9 = ["720575940660219265", "720575940618238523"];
 
 const role = n => n.sub === "sugar" ? "sugar" : n.sub === "bitter" ? "bitter"
   : n.super === "motor" ? "motor" : n.super === "descending" ? "descending" : n.super === "central" ? "central" : "other";
 
-// --- scene
 const canvas = document.getElementById("c");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -133,7 +132,6 @@ scene.add(new THREE.AmbientLight(0xffffff, 0.55));
 const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(300, 500, 800); scene.add(key);
 const fill = new THREE.DirectionalLight(0x88aaff, 0.4); fill.position.set(-500, -200, -600); scene.add(fill);
 
-// brain point cloud
 const pg = new THREE.BufferGeometry();
 pg.setAttribute("position", new THREE.BufferAttribute(dec(DATA.points, Float32Array), 3));
 const cloud = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x5b6b86, size: 1.6, sizeAttenuation: true,
@@ -144,7 +142,6 @@ const R = pg.boundingSphere.radius;
 camera.position.set(0, R * 0.15, R * 2.6);
 controls.target.set(0, 0, 0);
 
-// neurons
 const GHOST = new THREE.Color(0x3a4252);
 const neurons = DATA.neurons.map(n => {
   const g = new THREE.BufferGeometry();
@@ -162,14 +159,12 @@ const neurons = DATA.neurons.map(n => {
   return { n, mesh, mat, col, act };
 });
 const mnIdx = MN9.map(id => neurons.findIndex(x => x.n.id === id));
-// frame the camera on the rendered neurons, keeping the brain outline around them
 const nb = new THREE.Box3(); neurons.forEach(x => nb.expandByObject(x.mesh));
 const nc = nb.getCenter(new THREE.Vector3()), ns = nb.getSize(new THREE.Vector3()).length();
 controls.target.copy(nc);
 camera.position.set(nc.x, nc.y + ns * 0.25, nc.z + Math.max(ns * 1.3, R * 1.2));
 document.getElementById("loading").remove();
 
-// --- state + UI
 let cond = "sugar", t = 0, playing = true, speed = 1, showMean = false;
 const $ = id => document.getElementById(id);
 const nBins = DATA.n_bins, binMs = DATA.bin_ms;
@@ -184,9 +179,7 @@ $("time").oninput = e => { t = +e.target.value; playing = false; syncPlay(); };
 $("speed").oninput = e => speed = +e.target.value;
 $("mean").onchange = e => { showMean = e.target.checked; if (showMean) { playing = false; syncPlay(); } };
 $("cloud").onchange = e => cloud.visible = e.target.checked;
-$("ghost").onchange = () => {};
 
-// smoothed rate at time t for neuron x
 function rateAt(x, tt) {
   const a = x.act[cond];
   if (showMean) return a.rate;
@@ -211,17 +204,16 @@ function update() {
     x.mat.opacity = op;
     x.mat.depthWrite = op > 0.6;
   }
-  const fmt = r => r.toFixed(0) + " Гц";
+  const fmt = r => r.toFixed(0) + " Hz";
   mnIdx.forEach((j, s) => { if (j < 0) return;
     const r = rateAt(neurons[j], t);
     $(s ? "mnL" : "mnR").textContent = fmt(r);
     $(s ? "mnLb" : "mnRb").style.width = Math.min(100, r / 150 * 100) + "%"; });
-  $("nact").textContent = active + " из " + neurons.length;
-  $("tlabel").textContent = showMean ? "средн." : Math.round(t * binMs) + " мс";
+  $("nact").textContent = active + " of " + neurons.length;
+  $("tlabel").textContent = showMean ? "mean" : Math.round(t * binMs) + " ms";
   $("time").value = Math.floor(t);
 }
 
-// hover tooltip
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $("tip");
 canvas.addEventListener("pointermove", e => {
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -229,11 +221,11 @@ canvas.addEventListener("pointermove", e => {
   const hit = ray.intersectObjects(neurons.filter(x => x.mesh.visible && x.mat.opacity > 0.2).map(x => x.mesh))[0];
   if (!hit) { tip.style.display = "none"; return; }
   const n = hit.object.userData, a = n.act[cond];
-  const side = n.side === "left" ? "левый" : n.side === "right" ? "правый" : n.side;
-  tip.innerHTML = `<div class="t">${n.type || "без типа"}${MN9.includes(n.id) ? " · MN9" : ""}</div>
-    <div class="m">${SUPER_RU[n.super] || n.super || "—"}${n.sub ? " · " + n.sub : ""} · ${side}</div>
-    <div class="m">медиатор: ${NT_RU[n.nt] || n.nt || "—"}</div>
-    <div>${a.stim ? "стимулируется" : "средняя частота"} (${COND_RU[cond]}): <b>${a.rate} Гц</b></div>`;
+  const side = n.side === "left" ? "left" : n.side === "right" ? "right" : n.side;
+  tip.innerHTML = `<div class="t">${n.type || "untyped"}${MN9.includes(n.id) ? " · MN9" : ""}</div>
+    <div class="m">${CLASS_LABEL[n.super] || n.super || "—"}${n.sub ? " · " + n.sub : ""} · ${side}</div>
+    <div class="m">transmitter: ${NT_LABEL[n.nt] || n.nt || "—"}</div>
+    <div>${a.stim ? "stimulated" : "mean rate"} (${COND_LABEL[cond]}): <b>${a.rate} Hz</b></div>`;
   tip.style.display = "block";
   tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px";
   tip.style.top = (e.clientY + 14) + "px";

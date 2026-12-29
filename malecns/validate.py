@@ -1,4 +1,4 @@
-"""Check the model behaviour in every brain state: background stability and the main sensorimotor responses."""
+"""Background activity and main responses in every brain state."""
 import numpy as np
 
 import build_male as B

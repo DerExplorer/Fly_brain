@@ -1,18 +1,16 @@
-"""Compare synapse counts of matched cell types in FlyWire (v783) and MaleCNS to calibrate the synaptic weight."""
+"""Synapse counts of matched cell types in FlyWire v783 vs MaleCNS (basis for W_SYN)."""
 import os
-import sys
 
 import numpy as np
 import pandas as pd
 
-sys.argv.append("--noop")
 import build_male as B
 
 os.environ.setdefault("FLYPOKE_DATA", str(B.HERE.parent.parent / "flypoke" / "data"))
 from flypoke import data as D
 
 fw = D.build_network()
-fw_in = np.asarray(abs(fw.W).sum(axis=0)).ravel()       # total input synapses (connections >= 5)
+fw_in = np.asarray(abs(fw.W).sum(axis=0)).ravel()
 fw_df = pd.DataFrame({"type": fw.neurons.cell_type.astype("string"), "inp": fw_in}).dropna()
 fw_mean = fw_df.groupby("type").inp.mean()
 
@@ -20,7 +18,7 @@ mc = B.load_network()
 mc_in = np.asarray(abs(mc.W).sum(axis=0)).ravel()
 mc_df = pd.DataFrame({"type": B.col("flywireType"), "inp": mc_in, "sc": B.col("superclass")})
 mc_df = mc_df[(mc_df.type != "") & ~mc_df.type.str.contains(",")]
-mc_df = mc_df[mc_df.sc.isin(["cb_intrinsic", "descending_neuron", "visual_projection", "cb_motor"])]  # brain only
+mc_df = mc_df[mc_df.sc.isin(["cb_intrinsic", "descending_neuron", "visual_projection", "cb_motor"])]
 mc_mean = mc_df.groupby("type").inp.mean()
 
 both = pd.concat([fw_mean.rename("fw"), mc_mean.rename("mc")], axis=1).dropna()
