@@ -48,4 +48,11 @@ not as a quantitative model.
 
 ## Data
 
-MaleCNS v1.0 (HHMI Janelia FlyEM and collaborators) and FlyWire v783 (Dorkenwald et al. 2024, Schlegel et al. 2024), both CC-BY.
+- MaleCNS v1.0 (HHMI Janelia FlyEM and collaborators): CC BY
+- FlyWire v783 (Dorkenwald et al. 2024, Schlegel et al. 2024): the [connectivity tables](https://zenodo.org/records/10676866) are CC BY 4.0,
+  other FlyWire public release data, such as the neuron meshes, is [CC BY-NC 4.0](https://join.flywire.ai/guidelines)
+
+## License
+
+The code is under the [MIT License](LICENSE). The data files in `live/`, `malecns/live/` and `fly_brain_3d.html` are derived
+from the datasets above and keep their licenses.
